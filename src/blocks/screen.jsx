@@ -180,13 +180,10 @@ function FilterBody({ f, set, range, city, count }) {
         </div>
       )}
       <div className="border-t border-divider pt-3">
-        {head(MapPin, "Distance")}
-        <DistanceRows f={f} set={set} />
-      </div>
-      <div className="border-t border-divider pt-3">
         {head(IndianRupee, "Price Range", <span className="text-[11.5px] font-normal text-sub">(per night)</span>)}
         <div className="text-center text-[14px] font-semibold my-1">{inr(min)} – {inr(max)}</div>
-        <input type="range" min={range[0]} max={range[1]} value={max} onChange={(e) => set({ ...f, max: +e.target.value })} className="w-full" style={{ accentColor: "var(--accent)" }} />
+        <PriceRange floor={range[0]} ceil={range[1]} lo={Math.max(range[0], Math.min(min, max))} hi={Math.min(range[1], Math.max(min, max))}
+          onChange={(lo, hi) => set({ ...f, min: lo <= range[0] ? 0 : lo, max: hi >= range[1] ? 0 : hi })} className="my-1.5" />
         <div className="flex gap-2 mt-1">
           <input value={min} onChange={(e) => set({ ...f, min: +e.target.value || 0 })} className="w-1/2 border border-divider px-2.5 py-1.5 text-[13px]" style={{ borderRadius: "var(--rp)" }} />
           <input value={max} onChange={(e) => set({ ...f, max: +e.target.value || 0 })} className="w-1/2 border border-divider px-2.5 py-1.5 text-[13px]" style={{ borderRadius: "var(--rp)" }} />
@@ -197,45 +194,20 @@ function FilterBody({ f, set, range, city, count }) {
 }
 
 export function activeCount(f) {
-  return f.type.length + f.refund.length + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.nearTransit ? 1 : 0) + (f.nearMeeting ? 1 : 0) + (f.near ? 1 : 0);
+  return f.type.length + f.refund.length + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
 }
 
-// ─── Distance filter: tick a reference, then pick how far ───
-// Two rows, one per reference point. Ticking a row turns it on at 1 km; the
-// chips change the radius. Used in the left column and in the map's bar.
-export const DISTANCE_STEPS = [500, 1000, 2000, 5000];
-export const fmtM = (m) => (m >= 1000 ? `${m / 1000} km` : `${m} m`);
-export function DistanceRows({ f, set, compact }) {
-  const rows = [
-    ["nearTransit", TrainFront, "Near metro / transit"],
-    ["nearMeeting", MapPinned, "Near meeting point"],
-  ];
+// ─── Price range with two handles: drag the left one for the lowest price, the right one for the highest ───
+export function PriceRange({ floor, ceil, lo, hi, onChange, className = "" }) {
+  const spread = Math.max(1, ceil - floor);
+  const gap = Math.max(1, Math.round(spread / 20)); // the handles never sit on top of each other
+  const pct = (v) => ((v - floor) / spread) * 100;
   return (
-    <div className={compact ? "space-y-2" : "space-y-2.5"}>
-      {rows.map(([key, I, label]) => {
-        const on = !!f[key];
-        return (
-          <div key={key}>
-            <label className="flex items-center gap-2.5 text-[13.5px] py-0.5 cursor-pointer select-none">
-              <span onClick={() => set({ ...f, [key]: on ? 0 : 1000 })} className="w-4 h-4 border rounded flex items-center justify-center shrink-0" style={{ borderColor: on ? "var(--accent)" : "#D5D7DA", background: on ? "var(--accent)" : "#fff" }}>
-                {on && <Check size={11} color="#fff" strokeWidth={3} />}
-              </span>
-              <span onClick={() => set({ ...f, [key]: on ? 0 : 1000 })} className="flex items-center gap-1.5"><I size={14} className="text-sub" /> {label}</span>
-            </label>
-            {on && (
-              <div className="flex items-center gap-1 pl-[26px] mt-1 flex-wrap">
-                <span className="text-[11.5px] text-sub mr-0.5">within</span>
-                {DISTANCE_STEPS.map((m) => (
-                  <button key={m} onClick={() => set({ ...f, [key]: m })} className="px-2 py-0.5 text-[11.5px] font-semibold border whitespace-nowrap"
-                    style={{ borderRadius: "var(--rp)", borderColor: f[key] === m ? "var(--accent)" : "#E9EAEB", background: f[key] === m ? "var(--accent-soft)" : "#fff", color: f[key] === m ? "var(--accent-ink)" : "#535862" }}>
-                    {fmtM(m)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
+    <div className={`hr-dual relative h-5 ${className}`}>
+      <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-[#E9EAEB]" />
+      <div className="absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full" style={{ left: `${pct(lo)}%`, right: `${100 - pct(hi)}%`, background: "var(--accent)" }} />
+      <input type="range" aria-label="Lowest price" min={floor} max={ceil} value={lo} onChange={(e) => onChange(Math.max(floor, Math.min(+e.target.value, hi - gap)), hi)} />
+      <input type="range" aria-label="Highest price" min={floor} max={ceil} value={hi} onChange={(e) => onChange(lo, Math.min(ceil, Math.max(+e.target.value, lo + gap)))} />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { DetailLinks } from "./kit";
 import { useDesign } from "./design";
 import { Media, Title, Scores } from "./blocks/top";
 import { Honest, About, Amenities, Location, Reviews } from "./blocks/content";
-import { Policies, Nav, Cta, SellerPanel } from "./blocks/commerce";
+import { Policies, Nav, Cta, SellerPanel, Rooms } from "./blocks/commerce";
 import { Slot } from "./user";
 
 function Sec({ id, children }) {
@@ -15,12 +15,12 @@ function Sec({ id, children }) {
 // Show rooms), so the page itself does not repeat them.
 // One hotel page, assembled from whatever is picked on /options.
 // Seller and couple get the same blocks; `mode` only adds seller notes.
-export default function HotelPage({ h, ctx, scrollRef, jumpTo }) {
+export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom }) {
   const { picks } = useDesign();
   const local = useRef(null);
   const root = scrollRef || local;
   const on = (k) => picks[k] !== "off";
-  const ids = ["about", "amenities", "honest", "location", "reviews", "policies"].filter((k) => k !== "honest" || on(k));
+  const ids = ["about", "amenities", "honest", "location", "rooms", "reviews", "policies"].filter((k) => (k !== "honest" || on(k)) && (k !== "rooms" || onOpenRoom));
   // ─── Scroll spy: the tab for the section being read stays highlighted ───
   const [active, setActive] = useState(null);
   useEffect(() => {
@@ -82,6 +82,8 @@ export default function HotelPage({ h, ctx, scrollRef, jumpTo }) {
           <Sec id="amenities"><Slot k="amenities" s={S}><Amenities h={h} v={picks.amenities} /></Slot></Sec>
           {on("honest") && <Sec id="honest"><Slot k="honest" s={S}><Honest h={h} v={picks.honest} /></Slot></Sec>}
           <Sec id="location"><Slot k="location" s={S}><Location h={h} v={picks.location} /></Slot></Sec>
+          {/* Select rooms: four to start, the rest behind "Show all"; a room opens its own page, where it can be selected. */}
+          {onOpenRoom && <Sec id="rooms"><Rooms h={h} ctx={ctx} title="Select rooms" limit={4} onOpenRoom={onOpenRoom} /></Sec>}
           <Sec id="reviews"><Slot k="reviews" s={S}><Reviews h={h} v={picks.reviews} /></Slot></Sec>
           <Sec id="policies"><Slot k="policies" s={S}><Policies h={h} v={picks.policies} /></Slot></Sec>
         </div>
@@ -99,7 +101,7 @@ function Gallery({ h, onClose }) {
   const [cat, setCat] = useState("All");
   const list = cat === "All" ? h.photos : h.photos.filter((p) => p.category === cat);
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-6" onClick={onClose}>
       <div className="bg-white rounded-2xl w-full max-w-[980px] max-h-full flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="shrink-0 flex items-center gap-3 px-5 py-3 border-b border-divider">
           <b className="text-[16px]">{h.name}</b><span className="text-[13px] text-sub">{h.photos.length} photos</span>

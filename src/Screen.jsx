@@ -47,10 +47,10 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
     setCity(i);
     setFilters((f) => ({ ...f, byGuest: !!stay.bookings?.[i]?.byGuest, q: "", near: null, nearR: 0, sort: f.sort === "near" ? "best" : f.sort }));
   };
-  const openRoom = (x, roomId, rateId) => {
+  const openRoom = (x, roomId, rateId, sell = false) => {
     setOpenId(x.id);
     onOpenHotel?.(x.id);
-    setRoom({ roomId, rateId });
+    setRoom({ roomId, rateId, sell });
     setDrawer(true);
   };
   const open = (x, section = null) => {
@@ -67,14 +67,6 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
     const { r } = findSel(h, ctx.selOf(h).rateId);
     return (r.pricing.selling_price - ctx.baseNightly) * ctx.nights;
   })();
-
-  // Selected on the map: close it, open that hotel's rooms (its room already ticked) and scroll there.
-  const selectedOnMap = (id) => {
-    setMapOpen(false);
-    setOpenId(id);
-    setExpanded((e) => ({ ...e, [id]: "rooms" }));
-    setTimeout(() => document.querySelector(`[data-hotel-row="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
-  };
 
   const card = (x) => (
     <div key={x.id} data-hotel-row={x.id} style={{ scrollMarginTop: 12 }}>
@@ -96,7 +88,7 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
       {expanded[x.id] && (
         <div className="bg-white border border-divider border-t-0 px-4 pb-4 -mt-2 pt-4" style={{ borderRadius: "0 0 var(--r) var(--r)" }}>
           {expanded[x.id] === "full" ? (
-            <div className="max-w-[760px]"><HotelPage h={x} ctx={ctxFor(x)} jumpTo={x.id === h.id ? jump : null} /></div>
+            <div className="max-w-[760px]"><HotelPage h={x} ctx={ctxFor(x)} jumpTo={x.id === h.id ? jump : null} onOpenRoom={(roomId, rateId) => openRoom(x, roomId, rateId, true)} /></div>
           ) : (
             <>
               <Slot k="rooms" s={{ ...S, h: x, ctx: ctxFor(x) }}><Rooms h={x} ctx={ctxFor(x)} bare onOpenRoom={(roomId, rateId) => openRoom(x, roomId, rateId)} /></Slot>
@@ -116,7 +108,7 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
     body = (
       <div className="text-center py-12 text-sub text-[14px]">
         Nothing matches those filters.{" "}
-        <button className="font-bold underline" style={{ color: "var(--accent)" }} onClick={() => setFilters({ ...filters, type: [], refund: [], stars: [], min: 0, max: 0, nearTransit: 0, nearMeeting: 0, near: null, nearR: 0, sort: filters.sort === "near" ? "best" : filters.sort, q: "" })}>Clear filters</button>
+        <button className="font-bold underline" style={{ color: "var(--accent)" }} onClick={() => setFilters({ ...filters, type: [], refund: [], stars: [], min: 0, max: 0, near: null, nearR: 0, sort: filters.sort === "near" ? "best" : filters.sort, q: "" })}>Clear filters</button>
       </div>
     );
   } else if (picks.grouping === "headers") {
@@ -186,7 +178,7 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
         {picks.rail === "bar" && <PriceDetails v="bar" trip={trip} />}
         <Slot k="support" s={S}><Support v={picks.support} absolute={!fixedSupport} /></Slot>
         {mapOpen && (
-          <MapOverlay city={TRIP_STAYS[city].city} centre={CITY_CENTRE[TRIP_STAYS[city].city] || CITY_CENTRE.Seminyak} hotels={list} ctx={ctx} onClose={() => setMapOpen(false)} onSelected={selectedOnMap} onOpenDetails={(id) => { setMapOpen(false); const x = list.find((y) => y.id === id); if (x) open(x); }} filters={filters} setFilters={setF} priceRange={priceRange} />
+          <MapOverlay city={TRIP_STAYS[city].city} centre={CITY_CENTRE[TRIP_STAYS[city].city] || CITY_CENTRE.Seminyak} hotels={list} ctx={ctx} onClose={() => setMapOpen(false)} filters={filters} setFilters={setF} priceRange={priceRange} />
         )}
 
         {drawer && picks.detail !== "inline" && (
@@ -212,8 +204,8 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
               </div>
               <div className="flex-1 overflow-y-auto">
                 {openRoomObj
-                  ? <RoomPage h={h} room={openRoomObj} ctx={ctxFor(h)} highlightRateId={room?.rateId} onOpenHotel={() => setRoom(null)} />
-                  : <HotelPage h={h} ctx={ctxFor(h)} jumpTo={jump} />}
+                  ? <RoomPage h={h} room={openRoomObj} ctx={ctxFor(h)} highlightRateId={room?.rateId} onOpenHotel={() => setRoom(null)} sell={!!room?.sell} />
+                  : <HotelPage h={h} ctx={ctxFor(h)} jumpTo={jump} onOpenRoom={(roomId, rateId) => setRoom({ roomId, rateId, sell: true })} />}
               </div>
             </div>
           </div>

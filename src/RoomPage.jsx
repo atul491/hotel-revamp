@@ -26,7 +26,7 @@ const chipIcon = (label) => {
   return amenityIcon(label).icon;
 };
 
-export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId }) {
+export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId, sell = false }) {
   const [i, setI] = useState(0);
   const photos = room.images || [];
   const amenities = room.amenities || [];
@@ -37,6 +37,9 @@ export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId })
   // The card the seller clicked is one room + meal plan + refund policy; the panel names that policy.
   const opened = room.rates.find((r) => r.rate_id === highlightRateId) || room.rates[0];
   const refundable = !!opened?.is_refundable;
+  const nights = ctx?.nights || 1;
+  const price = opened?.pricing.selling_price || 0;
+  const selected = !!opened && ctx?.currentId === h.id && ctx?.bookedRateId === opened.rate_id;
 
   return (
     <div className="px-5 pb-6" style={{ fontFamily: "Geist, Inter, system-ui, sans-serif", color: IB.body }}>
@@ -112,6 +115,20 @@ export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId })
       <button onClick={onOpenHotel} className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: IB.pink }}>
         <Building2 size={14} /> View {h.name} details <ChevronRight size={13} />
       </button>
+
+      {/* Opened from the hotel page's "Select rooms": the price for this stay and the Select button */}
+      {sell && opened && (
+        <div className="sticky bottom-0 -mx-5 -mb-6 mt-6 px-5 py-3 bg-white border-t flex items-center gap-3" style={{ borderColor: IB.divider, boxShadow: "0 -4px 12px rgba(15,23,42,.06)" }}>
+          <div className="min-w-0">
+            <div style={{ fontSize: 20, lineHeight: "24px", fontWeight: 700, color: IB.navy }}>₹{(price * nights).toLocaleString("en-IN")} <span style={{ fontSize: 12.5, fontWeight: 500, color: IB.secondary }}>for {nights} night{nights === 1 ? "" : "s"}</span></div>
+            <div className="truncate" style={{ fontSize: 12.5, color: IB.secondary }}>₹{price.toLocaleString("en-IN")} /night · {opened.board_basis.description} · <span className="uppercase">{opened.supplier}</span></div>
+          </div>
+          <button onClick={() => ctx.book?.(h, opened.rate_id)} title={selected ? "Click again to unselect" : "Choose this room for the itinerary"}
+            className="group/sel ml-auto shrink-0 rounded-full px-5" style={{ height: 40, fontSize: 14, fontWeight: 700, border: `1.5px solid ${IB.pink}`, background: IB.pink, color: "#fff", opacity: 1 }}>
+            {selected ? <><span className="group-hover/sel:hidden">✓ Selected</span><span className="hidden group-hover/sel:inline">✕ Unselect</span></> : "Select this room"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -44,8 +44,9 @@ const IB = {
 };
 const MEAL_SHORT = { BB: "Breakfast", RO: "Room Only", HB: "Half Board", FB: "Full Board", AI: "All Inclusive" };
 
-export function Rooms({ h, ctx, bare, onOpenRoom }) {
+export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", limit = 0 }) {
   const { nights } = ctx;
+  const [all, setAll] = useState(false);
   const cards = [];
   const byKey = {};
   h.rooms.forEach((room) =>
@@ -59,10 +60,16 @@ export function Rooms({ h, ctx, bare, onOpenRoom }) {
   cards.sort((a, b) => a.rates[0].pricing.selling_price - b.rates[0].pricing.selling_price);
   return (
     <section style={{ fontFamily: "Geist, Inter, system-ui, sans-serif" }}>
-      {!bare && <H2>Select your room<DataSource s="both" /></H2>}
+      {!bare && <H2>{title}<DataSource s="both" /></H2>}
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
-        {cards.map((c) => <RateCard key={c.k} c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} />)}
+        {(limit && !all ? cards.slice(0, limit) : cards).map((c) => <RateCard key={c.k} c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} />)}
       </div>
+      {limit > 0 && cards.length > limit && (
+        <button onClick={() => setAll((x) => !x)} className="mt-3 w-full h-10 rounded-full border bg-white hover:bg-[#F9FAFB] inline-flex items-center justify-center gap-1.5"
+          style={{ borderColor: IB.divider, fontSize: 13.5, fontWeight: 600, color: IB.navy }}>
+          {all ? "Show fewer rooms" : `Show all ${cards.length} rooms`} <ChevronDown size={15} className={all ? "rotate-180" : ""} />
+        </button>
+      )}
     </section>
   );
 }
@@ -271,7 +278,7 @@ export function Similar({ h, v, ctx }) {
 // ─── Section nav ───
 export const SECTIONS = [
   ["about", "About"], ["amenities", "Amenities"], ["honest", "Honest bit"],
-  ["location", "Location"], ["reviews", "Reviews"], ["policies", "Policies"],
+  ["location", "Location"], ["rooms", "Rooms"], ["reviews", "Reviews"], ["policies", "Policies"],
 ];
 export function Nav({ v, ids, scrollTo, active }) {
   const [clicked, setClicked] = useState(ids[0]);
