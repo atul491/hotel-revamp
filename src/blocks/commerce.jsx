@@ -146,9 +146,26 @@ function RateCard({ c, h, ctx, nights, onOpenRoom, compact = false }) {
         <div className="mt-1.5 truncate" style={{ fontSize: 11.5, color: IB.body }}>{MEAL_SHORT[c.rates[0].board_basis.type] || c.rates[0].board_basis.description}</div>
         <span className="self-start rounded-full px-1.5 mt-1" style={{ fontSize: 10.5, lineHeight: "16px", fontWeight: 500, color: refundable ? IB.green : IB.red, background: refundable ? IB.greenBg : IB.redBg }}>{refundable ? "Refundable" : "Non Refundable"}</span>
         <div className="flex-1 min-h-[8px]" />
-        <div className="mt-2 uppercase truncate" style={{ fontSize: 10, color: IB.label }}>{chosen.supplier}{others > 0 ? ` +${others}` : ""}</div>
-        <div style={{ fontSize: 14, lineHeight: "18px", fontWeight: 700, color: IB.navy }}>₹{chosen.pricing.selling_price.toLocaleString("en-IN")}<span style={{ fontSize: 11, fontWeight: 500 }}> /night</span></div>
-        <div style={{ fontSize: 11, color: IB.secondary }}>₹{(chosen.pricing.selling_price * nights).toLocaleString("en-IN")} for {nights} night{nights === 1 ? "" : "s"}</div>
+        {/* Every supplier's price for this room; tap one to choose it */}
+        <div className="mt-2 space-y-1">
+          {c.rates.map((r) => {
+            const on = r.rate_id === chosen.rate_id;
+            return (
+              <button key={r.rate_id} onClick={(e) => { e.stopPropagation(); setPickId(r.rate_id); }} title={`Choose ${r.supplier}`}
+                className="w-full flex items-center gap-1.5 rounded-md px-1.5 py-1 text-left bg-white"
+                style={{ border: `1px solid ${on ? IB.navy : IB.divider}` }}>
+                {c.rates.length > 1 && (
+                  <span className="w-3 h-3 rounded-full flex items-center justify-center shrink-0" style={{ border: `1.5px solid ${on ? IB.navy : "#cbd5e1"}` }}>
+                    {on && <span className="w-1.5 h-1.5 rounded-full" style={{ background: IB.navy }} />}
+                  </span>
+                )}
+                <span className="flex-1 min-w-0 uppercase truncate" style={{ fontSize: 10, color: IB.body }}>{r.supplier}</span>
+                <span className="whitespace-nowrap" style={{ fontSize: 12, fontWeight: 700, color: IB.navy }}>₹{r.pricing.selling_price.toLocaleString("en-IN")}<span style={{ fontSize: 10, fontWeight: 500 }}>/nt</span></span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-1.5" style={{ fontSize: 11, color: IB.secondary }}>₹{(chosen.pricing.selling_price * nights).toLocaleString("en-IN")} for {nights} night{nights === 1 ? "" : "s"}</div>
         <button onClick={(e) => { e.stopPropagation(); ctx.book?.(h, chosen.rate_id); }} className="group/sel mt-2 w-full rounded-full" title={selected ? "Click again to unselect" : "Choose this room for the itinerary"}
           style={{ height: 28, fontSize: 12.5, fontWeight: 600, border: `1px solid ${IB.pink}`, background: selected ? IB.pink : "#fff", color: selected ? "#fff" : IB.pink }}>
           {selected ? <><span className="group-hover/sel:hidden">Selected</span><span className="hidden group-hover/sel:inline">✕ Unselect</span></> : "Select"}

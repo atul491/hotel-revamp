@@ -191,7 +191,7 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
         {picks.rail === "bar" && <PriceDetails v="bar" trip={trip} />}
         <Slot k="support" s={S}><Support v={picks.support} absolute={!fixedSupport} /></Slot>
         {mapOpen && (
-          <MapOverlay city={TRIP_STAYS[city].city} centre={CITY_CENTRE[TRIP_STAYS[city].city] || CITY_CENTRE.Seminyak} hotels={list} cityHotels={stay.cityHotels} ctx={ctx} onClose={() => setMapOpen(false)} filters={filters} setFilters={setF} priceRange={priceRange} />
+          <MapOverlay city={TRIP_STAYS[city].city} centre={CITY_CENTRE[TRIP_STAYS[city].city] || CITY_CENTRE.Seminyak} hotels={list} cityHotels={stay.cityHotels} ctx={ctx} onClose={() => setMapOpen(false)} onDone={(id) => { setMapOpen(false); setTimeout(() => document.querySelector(`[data-hotel-row="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); }} filters={filters} setFilters={setF} priceRange={priceRange} />
         )}
 
         {drawer && picks.detail !== "inline" && (

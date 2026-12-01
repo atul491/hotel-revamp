@@ -64,7 +64,7 @@ const TYPE_OPTS = ["Private", "SIC", "Gold", "Silver", "Bronze"];
 const SHORT = { airport: "Airport", transit: "Metro / bus stand", meeting: "Meeting", activity: "Activities", food: "Food" };
 const toggle = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
 
-export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, ctx, onClose, filters, setFilters, priceRange }) {
+export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, ctx, onClose, onDone, filters, setFilters, priceRange }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const pinLayer = useRef(null);
@@ -264,7 +264,19 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
           <span className="text-[13px] text-sub">
             {focus ? <>Details and everything around <b className="text-head">{focus.name}</b></> : <>{shown.length} hotels · pick a hotel to see what's around it</>}
           </span>
-          <button onClick={onClose} className="ml-auto w-9 h-9 rounded-full hover:bg-surface flex items-center justify-center" title="Close map"><X size={18} /></button>
+          {/* Done: only once a hotel is selected for this city (filters alone do not count) */}
+          {(() => {
+            const chosen = hotels.concat(cityHotels).find((h) => h.id === ctx.currentId);
+            return (
+              <button onClick={chosen ? () => onDone?.(chosen.id) : undefined} disabled={!chosen}
+                title={chosen ? `Done: ${chosen.name} for ${ctx.from} – ${ctx.to}` : "Select a hotel first"}
+                className={`ml-auto h-9 px-5 rounded-full text-[13.5px] font-bold transition-colors ${chosen ? "text-white hover:opacity-90" : "bg-[#F2F4F7] text-[#98A2B3] cursor-not-allowed"}`}
+                style={chosen ? { background: "var(--accent, #E31B53)" } : undefined}>
+                Done{chosen ? ` · ${chosen.name}` : ""}
+              </button>
+            );
+          })()}
+          <button onClick={onClose} className="w-9 h-9 rounded-full hover:bg-surface flex items-center justify-center" title="Close map"><X size={18} /></button>
         </div>
         <div className="flex-1 min-h-0 relative">
           <div ref={box} className="absolute inset-0" />
