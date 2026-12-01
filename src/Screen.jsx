@@ -62,6 +62,19 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
     else setDrawer(true);
   };
   const ctxFor = (x) => ({ ...ctx, sel: ctx.selOf(x), setSel: (s) => ctx.setSelFor(x, s), open: (id) => open(list.find((y) => y.id === id) || x) });
+  // Hotel details (drawer): a Select there closes the details and brings the seller back to that hotel in the list.
+  // Unselect keeps the details open.
+  const detailCtx = (x) => ({
+    ...ctxFor(x),
+    book: (hh, rateId) => {
+      const unselect = ctx.currentId === hh.id && (!rateId || ctx.bookedRateId === rateId);
+      ctx.book(hh, rateId);
+      if (unselect) return;
+      setDrawer(false);
+      setRoom(null);
+      setTimeout(() => document.querySelector(`[data-hotel-row="${hh.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    },
+  });
   const openRoomObj = room ? h.rooms.find((r) => r.id === room.roomId) : null;
   const openedDelta = (() => {
     const { r } = findSel(h, ctx.selOf(h).rateId);
@@ -204,8 +217,8 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
               </div>
               <div className="flex-1 overflow-y-auto">
                 {openRoomObj
-                  ? <RoomPage h={h} room={openRoomObj} ctx={ctxFor(h)} highlightRateId={room?.rateId} onOpenHotel={() => setRoom(null)} sell={!!room?.sell} />
-                  : <HotelPage h={h} ctx={ctxFor(h)} jumpTo={jump} onOpenRoom={(roomId, rateId) => setRoom({ roomId, rateId, sell: true })} />}
+                  ? <RoomPage h={h} room={openRoomObj} ctx={detailCtx(h)} highlightRateId={room?.rateId} onOpenHotel={() => setRoom(null)} sell={!!room?.sell} />
+                  : <HotelPage h={h} ctx={detailCtx(h)} jumpTo={jump} onOpenRoom={(roomId, rateId) => setRoom({ roomId, rateId, sell: true })} />}
               </div>
             </div>
           </div>

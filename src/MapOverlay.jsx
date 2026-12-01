@@ -242,7 +242,15 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
   const shown = hotels.filter((h) => h.coords);
   const roomObj = focus && room ? focus.rooms.find((r) => r.id === room.roomId) : null;
   // The hotel page reads its own room choice from ctx, the same way the list's drawer does.
-  const focusCtx = focus ? { ...ctx, sel: ctx.selOf(focus), setSel: (x) => ctx.setSelFor(focus, x), open: (id) => setFocusId(id) } : ctx;
+  // Select inside the hotel details closes them and returns to the map's hotel list; Unselect stays.
+  const focusCtx = focus ? {
+    ...ctx, sel: ctx.selOf(focus), setSel: (x) => ctx.setSelFor(focus, x), open: (id) => setFocusId(id),
+    book: (hh, rateId) => {
+      const unselect = ctx.currentId === hh.id && (!rateId || ctx.bookedRateId === rateId);
+      ctx.book(hh, rateId);
+      if (!unselect) setFocusId(null);
+    },
+  } : ctx;
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/50 flex items-center justify-center" onClick={onClose}>

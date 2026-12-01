@@ -1,6 +1,6 @@
 import { roomTypeTags, roomMatches, roomTypeLabel } from "../data/roomTypes";
-import { useState } from "react";
-import { Check, ChevronDown, ChevronRight, ArrowLeftRight, FileText, Ruler, BedDouble, Eye, Utensils } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, ChevronRight, ChevronLeft, ArrowLeftRight, FileText, Ruler, BedDouble, Eye, Utensils } from "lucide-react";
 import { H2, Ico, Stars, BookingB, inr, DataSource, SellerNote, useView, Btn, AmenityIcons } from "../kit";
 import { useDesign } from "../design";
 
@@ -61,6 +61,27 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
   const { nights } = ctx;
   const [all, setAll] = useState(false);
   const [want, setWant] = useState([]); // room-type filters picked (all must match)
+  const strip = useRef(null);
+  const [narrow, setNarrow] = useState(false); // under ~520px (the map's details panel): compact cards, still two at a time
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const fit = () => setNarrow(el.clientWidth < 520);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [typed]);
+  // Jump two rooms at a time: find the first room in view, then go to the one two before / after it.
+  const slide = (d) => {
+    const el = strip.current;
+    if (!el) return;
+    const kids = [...el.children];
+    const x = (k) => k.offsetLeft - kids[0].offsetLeft; // position inside the strip
+    const first = kids.findIndex((k) => x(k) + k.offsetWidth / 2 > el.scrollLeft);
+    const to = Math.max(0, Math.min(kids.length - 1, (first < 0 ? kids.length - 1 : first) + d * 2));
+    el.scrollTo({ left: x(kids[to]), behavior: "smooth" });
+  };
   const cards = [];
   const byKey = {};
   h.rooms.forEach((room) =>
@@ -83,7 +104,19 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
   const shown = want.length ? fitting.filter((c) => want.every((t) => c.tags.includes(t))) : fitting;
   return (
     <section style={{ fontFamily: "Geist, Inter, system-ui, sans-serif" }}>
-      {!bare && <H2>{title}<DataSource s="both" /></H2>}
+      {!bare && (
+        <div className="flex items-center gap-2">
+          <H2>{title}<DataSource s="both" /></H2>
+          {/* Hotel details: rooms slide sideways, two at a time */}
+          {typed && shown.length > 2 && (
+            <div className="ml-auto flex items-center gap-1.5 mb-2 shrink-0">
+              <span className="text-[12px] mr-1" style={{ color: IB.secondary }}>{shown.length} rooms</span>
+              <button onClick={() => slide(-1)} aria-label="Previous rooms" className="w-8 h-8 rounded-full border bg-white hover:bg-[#F9FAFB] flex items-center justify-center" style={{ borderColor: IB.divider }}><ChevronLeft size={16} /></button>
+              <button onClick={() => slide(1)} aria-label="More rooms" className="w-8 h-8 rounded-full border bg-white hover:bg-[#F9FAFB] flex items-center justify-center" style={{ borderColor: IB.divider }}><ChevronRight size={16} /></button>
+            </div>
+          )}
+        </div>
+      )}
       {picked.length > 0 && (
         <div className="text-[12.5px] mb-2" style={{ color: IB.secondary }}>
           Showing {fitting.length} of {cards.length} rooms that match <b style={{ color: IB.navy }}>{picked.map(roomTypeLabel).join(" + ")}</b>
@@ -105,10 +138,20 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
         </div>
       )}
       {shown.length === 0 && <div className="text-[13px] py-3" style={{ color: IB.secondary }}>No room matches all of these. Clear a filter to see more.</div>}
+      {typed ? (
+        <div ref={strip} className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 -mx-1 px-1">
+          {shown.map((c) => (
+            <div key={c.k} className="snap-start shrink-0 flex" style={{ width: "calc(50% - 6px)", minWidth: narrow ? 140 : 240 }}>
+              <div className="w-full flex flex-col [&>div]:flex-1"><RateCard c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} compact={narrow} /></div>
+            </div>
+          ))}
+        </div>
+      ) : (
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
         {(limit && !all ? shown.slice(0, limit) : shown).map((c) => <RateCard key={c.k} c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} />)}
       </div>
-      {limit > 0 && shown.length > limit && (
+      )}
+      {!typed && limit > 0 && shown.length > limit && (
         <button onClick={() => setAll((x) => !x)} className="mt-3 w-full h-10 rounded-full border bg-white hover:bg-[#F9FAFB] inline-flex items-center justify-center gap-1.5"
           style={{ borderColor: IB.divider, fontSize: 13.5, fontWeight: 600, color: IB.navy }}>
           {all ? "Show fewer rooms" : `Show all ${shown.length} rooms`} <ChevronDown size={15} className={all ? "rotate-180" : ""} />
@@ -118,7 +161,7 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
   );
 }
 
-function RateCard({ c, h, ctx, nights, onOpenRoom }) {
+function RateCard({ c, h, ctx, nights, onOpenRoom, compact = false }) {
   const booked = ctx.currentId === h.id ? c.rates.find((r) => r.rate_id === ctx.bookedRateId) : null;
   const [pickId, setPickId] = useState((booked || c.rates[0]).rate_id);
   const [open, setOpen] = useState(false);
@@ -127,6 +170,30 @@ function RateCard({ c, h, ctx, nights, onOpenRoom }) {
   const others = c.rates.length - 1;
   const refundable = c.rates[0].is_refundable;
   const label = { fontSize: 11, lineHeight: "16px", fontWeight: 500, color: IB.label, letterSpacing: "0.05em" };
+  // Compact card for narrow panels: the same facts, stacked, so two rooms fit side by side.
+  if (compact) {
+    const tags = (c.tags || []).filter((t) => !/^Refundable$|^Breakfast/.test(t)).slice(0, 3);
+    return (
+      <div onClick={() => onOpenRoom?.(c.room.id, chosen.rate_id)} title="Open room details"
+        className="group/room flex flex-col rounded-lg p-2.5 cursor-pointer transition-shadow hover:shadow-lg"
+        style={{ background: selected ? IB.bg : "#fff", border: selected ? `2px solid ${IB.pinkDivider}` : `1px solid ${IB.divider}`, boxShadow: "0 1px 3px rgba(15,23,42,0.08)" }}>
+        <h4 className="line-clamp-2 text-[#181e4c] group-hover/room:text-[#E31B53]" title={c.room.name} style={{ fontSize: 13.5, lineHeight: "18px", fontWeight: 600 }}>{c.room.name}</h4>
+        {(c.room.size || c.room.beds) && <div className="mt-0.5 truncate" style={{ fontSize: 11.5, color: IB.secondary }}>{[c.room.size && `${c.room.size} m²`, c.room.beds].filter(Boolean).join(" • ")}</div>}
+        {tags.length > 0 && <div className="flex flex-wrap gap-1 mt-1.5">{tags.map((t) => <span key={t} className="rounded px-1 py-[1px]" style={{ fontSize: 10.5, lineHeight: "14px", color: IB.body, background: "#F2F4F7" }}>{t}</span>)}</div>}
+        <div className="mt-1.5 truncate" style={{ fontSize: 11.5, color: IB.body }}>{MEAL_SHORT[c.rates[0].board_basis.type] || c.rates[0].board_basis.description}</div>
+        <span className="self-start rounded-full px-1.5 mt-1" style={{ fontSize: 10.5, lineHeight: "16px", fontWeight: 500, color: refundable ? IB.green : IB.red, background: refundable ? IB.greenBg : IB.redBg }}>{refundable ? "Refundable" : "Non Refundable"}</span>
+        <div className="flex-1 min-h-[8px]" />
+        <div className="mt-2 uppercase truncate" style={{ fontSize: 10, color: IB.label }}>{chosen.supplier}{others > 0 ? ` +${others}` : ""}</div>
+        <div style={{ fontSize: 14, lineHeight: "18px", fontWeight: 700, color: IB.navy }}>₹{chosen.pricing.selling_price.toLocaleString("en-IN")}<span style={{ fontSize: 11, fontWeight: 500 }}> /night</span></div>
+        <div style={{ fontSize: 11, color: IB.secondary }}>₹{(chosen.pricing.selling_price * nights).toLocaleString("en-IN")} for {nights} night{nights === 1 ? "" : "s"}</div>
+        <button onClick={(e) => { e.stopPropagation(); ctx.book?.(h, chosen.rate_id); }} className="group/sel mt-2 w-full rounded-full" title={selected ? "Click again to unselect" : "Choose this room for the itinerary"}
+          style={{ height: 28, fontSize: 12.5, fontWeight: 600, border: `1px solid ${IB.pink}`, background: selected ? IB.pink : "#fff", color: selected ? "#fff" : IB.pink }}>
+          {selected ? <><span className="group-hover/sel:hidden">Selected</span><span className="hidden group-hover/sel:inline">✕ Unselect</span></> : "Select"}
+        </button>
+        <button onClick={(e) => { e.stopPropagation(); onOpenRoom?.(c.room.id, chosen.rate_id); }} className="mt-1 text-center" style={{ fontSize: 11.5, fontWeight: 600, color: IB.body }}>Room details ›</button>
+      </div>
+    );
+  }
   const box = (r, radio) => {
     const on = r.rate_id === chosen.rate_id;
     return (
