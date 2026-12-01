@@ -83,7 +83,7 @@ export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom }) {
           {on("honest") && <Sec id="honest"><Slot k="honest" s={S}><Honest h={h} v={picks.honest} /></Slot></Sec>}
           <Sec id="location"><Slot k="location" s={S}><Location h={h} v={picks.location} /></Slot></Sec>
           {/* Select rooms: four to start, the rest behind "Show all"; a room opens its own page, where it can be selected. */}
-          {onOpenRoom && <Sec id="rooms"><Rooms h={h} ctx={ctx} title="Select rooms" limit={4} onOpenRoom={onOpenRoom} /></Sec>}
+          {onOpenRoom && <Sec id="rooms"><Rooms h={h} ctx={ctx} title="Select rooms" limit={3} typed onOpenRoom={onOpenRoom} /></Sec>}
           <Sec id="reviews"><Slot k="reviews" s={S}><Reviews h={h} v={picks.reviews} /></Slot></Sec>
           <Sec id="policies"><Slot k="policies" s={S}><Policies h={h} v={picks.policies} /></Slot></Sec>
         </div>

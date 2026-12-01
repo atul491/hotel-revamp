@@ -56,7 +56,9 @@ function tipHtml(p, d) {
     + `</div>`;
 }
 
-const DETAIL_W = 470; // the hotel detail panel beside the list
+// Side panels as a share of the map width (Google Maps style): hotel list about a quarter, details a third.
+const LIST_W = "24%";
+const DETAIL_W = "33%";
 const TYPE_OPTS = ["Private", "SIC", "Gold", "Silver", "Bronze"];
 const SHORT = { airport: "Airport", transit: "Metro / bus stand", meeting: "Meeting", activity: "Activities", food: "Food" };
 const toggle = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
@@ -68,6 +70,8 @@ export default function MapOverlay({ city, centre, hotels, ctx, onClose, filters
   const lineLayer = useRef(null);
   const placeLayers = useRef({});
   const placeMarkers = useRef([]);
+  const listRef = useRef(null);
+  const detailRef = useRef(null);
   const [show, setShow] = useState(Object.fromEntries(Object.keys(KINDS).map((k) => [k, true])));
   // Open focused on the hotel already selected for this city, if it is in the list.
   const [focusId, setFocusId] = useState(() => (hotels.some((h) => h.id === ctx.currentId && h.coords) ? ctx.currentId : null));
@@ -166,7 +170,9 @@ export default function MapOverlay({ city, centre, hotels, ctx, onClose, filters
     const map = mapRef.current, layer = lineLayer.current;
     if (!map || !layer) return;
     layer.clearLayers();
-    const padL = focus ? 364 + DETAIL_W + 24 : 372; // room for the hotel list, and the detail panel beside it
+    // Keep pins clear of the panels: measure where the last open panel ends.
+    const edge = (el) => (el ? el.offsetLeft + el.offsetWidth + 24 : 0);
+    const padL = Math.max(edge(listRef.current), focus ? edge(detailRef.current) : 0) || 372;
     if (!focus) {
       let pts = [[centre.lat, centre.lng], ...hotels.filter((h) => h.coords).map((h) => [h.coords.lat, h.coords.lng])];
       if (anchor) {
@@ -251,13 +257,13 @@ export default function MapOverlay({ city, centre, hotels, ctx, onClose, filters
           <div ref={box} className="absolute inset-0" />
 
           {/* Left: the hotel list, always there */}
-          <div className="absolute left-3 top-3 bottom-[64px] w-[340px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
+          <div ref={listRef} className="absolute left-3 top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ width: LIST_W, minWidth: 250, fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
             <HotelList hotels={nearList} ctx={ctx} onPick={(id) => setFocusId(id === focusId ? null : id)} activeId={focusId} city={city} anchor={anchor} f={filters} set={setFilters} />
           </div>
 
           {/* Beside it: the picked hotel's detail page (and a room's page, opened from its rooms) */}
           {focus && (
-            <div className="absolute top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ left: 364, width: DETAIL_W, maxWidth: "calc(100% - 376px)" }}>
+            <div className="absolute top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" ref={detailRef} style={{ left: `max(calc(${LIST_W} + 24px), 274px)`, width: DETAIL_W, minWidth: 330 }}>
               <div className="flex items-center gap-2 px-3 py-2 border-b border-divider shrink-0">
                 {roomObj ? (
                   <>

@@ -44,9 +44,34 @@ const IB = {
 };
 const MEAL_SHORT = { BB: "Breakfast", RO: "Room Only", HB: "Half Board", FB: "Full Board", AI: "All Inclusive" };
 
-export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", limit = 0 }) {
+// ─── Room type, the way Booking.com tags rooms ───
+// Built only from fields Trailix keeps per room (name, bed configs, max occupancy, view,
+// balcony / bathtub / private pool) and from the rate (refundable, meal plan).
+export function roomTags(room, rate) {
+  const name = room.name || "";
+  const beds = `${room.beds || ""} ${name}`;
+  const am = (room.amenities || []).join(" | ");
+  const t = [];
+  const cls = /villa/i.test(name) ? "Villa" : /suite/i.test(name) ? "Suite" : /studio/i.test(name) ? "Studio" : null;
+  if (cls) t.push(cls);
+  const bed = /king/i.test(beds) ? "King bed" : /queen/i.test(beds) ? "Queen bed" : /twin/i.test(beds) ? "Twin beds" : /double/i.test(beds) ? "Double bed" : /single/i.test(beds) ? "Single bed" : null;
+  if (bed) t.push(bed);
+  if (room.sleeps) t.push(`Sleeps ${room.sleeps}`);
+  if (room.view) t.push(room.view.replace(/^./, (c) => c.toUpperCase()));
+  if (/private pool|plunge pool/i.test(am + name)) t.push("Private pool");
+  if (/balcony|terrace/i.test(am)) t.push("Balcony");
+  if (/bathtub|soaking tub/i.test(am)) t.push("Bathtub");
+  if (rate) {
+    if (rate.is_refundable) t.push("Refundable");
+    if (rate.board_basis.type !== "RO") t.push(/half|dinner/i.test(rate.board_basis.description) ? "Breakfast and dinner" : "Breakfast included");
+  }
+  return t;
+}
+
+export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", limit = 0, typed = false }) {
   const { nights } = ctx;
   const [all, setAll] = useState(false);
+  const [want, setWant] = useState([]); // room-type filters picked (all must match)
   const cards = [];
   const byKey = {};
   h.rooms.forEach((room) =>
@@ -58,16 +83,38 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
   );
   cards.forEach((c) => c.rates.sort((a, b) => a.pricing.selling_price - b.pricing.selling_price));
   cards.sort((a, b) => a.rates[0].pricing.selling_price - b.rates[0].pricing.selling_price);
+  // Room-type filters: only the tags that actually split this hotel's rooms.
+  if (typed) cards.forEach((c) => { c.tags = roomTags(c.room, c.rates[0]); });
+  const counts = {};
+  if (typed) cards.forEach((c) => c.tags.forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+  const chips = Object.keys(counts).filter((t) => counts[t] < cards.length);
+  const shown = want.length ? cards.filter((c) => want.every((t) => c.tags.includes(t))) : cards;
   return (
     <section style={{ fontFamily: "Geist, Inter, system-ui, sans-serif" }}>
       {!bare && <H2>{title}<DataSource s="both" /></H2>}
+      {typed && chips.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-3" aria-label="Room type">
+          {chips.map((t) => {
+            const on = want.includes(t);
+            return (
+              <button key={t} onClick={() => setWant((w) => (on ? w.filter((x) => x !== t) : [...w, t]))}
+                className="h-7 px-2.5 rounded-full border text-[12px] font-semibold whitespace-nowrap transition-colors"
+                style={on ? { background: IB.navy, borderColor: IB.navy, color: "#fff" } : { borderColor: IB.divider, color: IB.body, background: "#fff" }}>
+                {t} <span style={{ opacity: 0.6 }}>{counts[t]}</span>
+              </button>
+            );
+          })}
+          {want.length > 0 && <button onClick={() => setWant([])} className="h-7 px-2 text-[12px] font-semibold" style={{ color: IB.pink }}>Clear</button>}
+        </div>
+      )}
+      {shown.length === 0 && <div className="text-[13px] py-3" style={{ color: IB.secondary }}>No room matches all of these. Clear a filter to see more.</div>}
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
-        {(limit && !all ? cards.slice(0, limit) : cards).map((c) => <RateCard key={c.k} c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} />)}
+        {(limit && !all ? shown.slice(0, limit) : shown).map((c) => <RateCard key={c.k} c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} />)}
       </div>
-      {limit > 0 && cards.length > limit && (
+      {limit > 0 && shown.length > limit && (
         <button onClick={() => setAll((x) => !x)} className="mt-3 w-full h-10 rounded-full border bg-white hover:bg-[#F9FAFB] inline-flex items-center justify-center gap-1.5"
           style={{ borderColor: IB.divider, fontSize: 13.5, fontWeight: 600, color: IB.navy }}>
-          {all ? "Show fewer rooms" : `Show all ${cards.length} rooms`} <ChevronDown size={15} className={all ? "rotate-180" : ""} />
+          {all ? "Show fewer rooms" : `Show all ${shown.length} rooms`} <ChevronDown size={15} className={all ? "rotate-180" : ""} />
         </button>
       )}
     </section>
@@ -111,6 +158,13 @@ function RateCard({ c, h, ctx, nights, onOpenRoom }) {
       <h4 className="line-clamp-2 transition-colors text-[#181e4c] group-hover/room:text-[#E31B53]" title={c.room.name} style={{ fontSize: 18, lineHeight: "24px", fontWeight: 600 }}>{c.room.name}</h4>
       {(c.room.size || c.room.beds) && (
         <div className="mt-0.5" style={{ fontSize: 13, lineHeight: "18px", color: IB.secondary }}>{[c.room.size && `${c.room.size} m²`, c.room.beds].filter(Boolean).join(" • ")}</div>
+      )}
+      {c.tags && c.tags.filter((t) => !/^Refundable$|^Breakfast/.test(t)).length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-2">
+          {c.tags.filter((t) => !/^Refundable$|^Breakfast/.test(t)).map((t) => (
+            <span key={t} className="rounded px-1.5 py-[1px]" style={{ fontSize: 11.5, lineHeight: "16px", color: IB.body, background: "#F2F4F7" }}>{t}</span>
+          ))}
+        </div>
       )}
       <div className="uppercase mt-2" style={label}>Room Features</div>
       <div className="flex items-center justify-between gap-2 mt-1">
