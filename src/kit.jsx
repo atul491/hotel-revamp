@@ -232,7 +232,7 @@ export function ContractedBadge() {
 export function DetailLinks({ onImages, mapUrl }) {
   const cls = "text-[14px] font-medium flex items-center gap-1.5 hover:underline whitespace-nowrap";
   return (
-    <div className="flex items-center gap-3 shrink-0" style={{ color: "#E31B53" }}>
+    <div className="flex items-center flex-wrap gap-x-3 gap-y-1 min-w-0" style={{ color: "#E31B53" }}>
       <button type="button" onClick={onImages} className={cls}><ImageIcon size={15} /> Show Images</button>
       {mapUrl && (
         <>

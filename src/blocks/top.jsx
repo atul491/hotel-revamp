@@ -210,13 +210,14 @@ export function Scores({ h, v }) {
       </div>
     );
   return (
-    <div className="border border-divider flex items-stretch divide-x divide-divider text-[12.5px]" style={{ borderRadius: "var(--rw)" }}>
-      <div className="flex-1 flex items-center gap-2 px-3 py-2.5">
+    // Wraps onto two lines in a narrow panel (the map's detail view) instead of clipping.
+    <div className="border border-divider flex flex-wrap items-stretch gap-px bg-[#E9EAEB] overflow-hidden text-[12.5px]" style={{ borderRadius: "var(--rw)" }}>
+      <div className="flex-[1_1_190px] flex items-center gap-2 px-3 py-2.5 bg-white">
         <SourceLogo s="sundays" size={20} />
         <span><b className="text-[#2E8B60]">{pct}%</b> of travellers enjoyed it</span>
       </div>
-      <div className="flex items-center gap-1.5 px-3"><BookingB /> <b>{r.booking.score}</b>/10</div>
-      <div className="flex items-center gap-1.5 px-3"><SourceLogo s="google" size={16} /> <b>{r.google.score}</b>/5</div>
+      <div className="flex-[1_0_auto] flex items-center justify-center gap-1.5 px-3 py-2 bg-white"><BookingB /> <b>{r.booking.score}</b>/10</div>
+      <div className="flex-[1_0_auto] flex items-center justify-center gap-1.5 px-3 py-2 bg-white"><SourceLogo s="google" size={16} /> <b>{r.google.score}</b>/5</div>
     </div>
   );
 }

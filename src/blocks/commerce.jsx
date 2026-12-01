@@ -108,7 +108,7 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
         </div>
       )}
       {shown.length === 0 && <div className="text-[13px] py-3" style={{ color: IB.secondary }}>No room matches all of these. Clear a filter to see more.</div>}
-      <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
+      <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
         {(limit && !all ? shown.slice(0, limit) : shown).map((c) => <RateCard key={c.k} c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} />)}
       </div>
       {limit > 0 && shown.length > limit && (

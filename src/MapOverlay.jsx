@@ -56,9 +56,9 @@ function tipHtml(p, d) {
     + `</div>`;
 }
 
-// Side panels as a share of the map width (Google Maps style): hotel list about a quarter, details a third.
-const LIST_W = "24%";
-const DETAIL_W = "33%";
+// Side panels as a share of the map width: list and details together stay within 30%, the rest is map.
+const LIST_W = "11%";
+const DETAIL_W = "17%";
 const TYPE_OPTS = ["Private", "SIC", "Gold", "Silver", "Bronze"];
 const SHORT = { airport: "Airport", transit: "Metro / bus stand", meeting: "Meeting", activity: "Activities", food: "Food" };
 const toggle = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
@@ -245,7 +245,7 @@ export default function MapOverlay({ city, centre, hotels, ctx, onClose, filters
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/50 flex items-center justify-center" onClick={onClose}>
-      <div className="bg-white rounded-2xl overflow-hidden flex flex-col shadow-2xl" style={{ width: "90vw", height: "90vh" }} onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-2xl overflow-hidden flex flex-col shadow-2xl" style={{ width: "99vw", height: "99vh" }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-4 py-2.5 border-b border-divider shrink-0">
           <b className="text-[15px]">{city} on the map</b>
           <span className="text-[13px] text-sub">
@@ -257,13 +257,13 @@ export default function MapOverlay({ city, centre, hotels, ctx, onClose, filters
           <div ref={box} className="absolute inset-0" />
 
           {/* Left: the hotel list, always there */}
-          <div ref={listRef} className="absolute left-3 top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ width: LIST_W, minWidth: 250, fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
+          <div ref={listRef} className="absolute left-3 top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ width: LIST_W, minWidth: 150, fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
             <HotelList hotels={nearList} ctx={ctx} onPick={(id) => setFocusId(id === focusId ? null : id)} activeId={focusId} city={city} anchor={anchor} f={filters} set={setFilters} />
           </div>
 
           {/* Beside it: the picked hotel's detail page (and a room's page, opened from its rooms) */}
           {focus && (
-            <div className="absolute top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" ref={detailRef} style={{ left: `max(calc(${LIST_W} + 24px), 274px)`, width: DETAIL_W, minWidth: 330 }}>
+            <div className="absolute top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" ref={detailRef} style={{ left: `max(calc(${LIST_W} + 20px), 170px)`, width: DETAIL_W, minWidth: 230 }}>
               <div className="flex items-center gap-2 px-3 py-2 border-b border-divider shrink-0">
                 {roomObj ? (
                   <>
@@ -356,9 +356,9 @@ function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set }) {
           const sel = h.id === ctx.currentId;
           const near = nearest(h.city, "meeting", h.coords, 1)[0];
           return (
-            <button key={h.id} onClick={() => onPick(h.id)} className={`w-full flex gap-2.5 px-3 py-2.5 border-b border-divider text-left transition-colors group ${h.id === activeId ? "bg-[#EEF0F7]" : "hover:bg-[#F9FAFB]"}`}
+            <button key={h.id} onClick={() => onPick(h.id)} className={`w-full flex gap-2 px-2.5 py-2 border-b border-divider text-left transition-colors group ${h.id === activeId ? "bg-[#EEF0F7]" : "hover:bg-[#F9FAFB]"}`}
               style={h.id === activeId ? { boxShadow: `inset 3px 0 0 ${NAVY}` } : undefined}>
-              <img src={h.photos[0].url} alt="" className="w-[64px] h-[64px] rounded-md object-cover shrink-0" />
+              <img src={h.photos[0].url} alt="" className="w-[46px] h-[46px] rounded-md object-cover shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[13.5px] font-bold truncate group-hover:text-[#E31B53]">{h.name}</span>
