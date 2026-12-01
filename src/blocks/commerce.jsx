@@ -66,20 +66,25 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
   useEffect(() => {
     const el = strip.current;
     if (!el) return;
-    const fit = () => setNarrow(el.clientWidth < 520);
+    const fit = () => {
+      setNarrow(el.clientWidth < 520);
+      setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
+    el.addEventListener("scroll", fit, { passive: true });
+    return () => { ro.disconnect(); el.removeEventListener("scroll", fit); };
   }, [typed]);
-  // Jump two rooms at a time: find the first room in view, then go to the one two before / after it.
+  const [edge, setEdge] = useState({ start: true, end: false }); // which ends still have rooms to scroll to
+  // Jump by the rooms fully in view (two, or one in the narrow map panel).
   const slide = (d) => {
     const el = strip.current;
     if (!el) return;
     const kids = [...el.children];
     const x = (k) => k.offsetLeft - kids[0].offsetLeft; // position inside the strip
     const first = kids.findIndex((k) => x(k) + k.offsetWidth / 2 > el.scrollLeft);
-    const to = Math.max(0, Math.min(kids.length - 1, (first < 0 ? kids.length - 1 : first) + d * 2));
+    const to = Math.max(0, Math.min(kids.length - 1, (first < 0 ? kids.length - 1 : first) + d * (narrow ? 1 : 2)));
     el.scrollTo({ left: x(kids[to]), behavior: "smooth" });
   };
   const cards = [];
@@ -108,7 +113,7 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
         <div className="flex items-center gap-2">
           <H2>{title}<DataSource s="both" /></H2>
           {/* Hotel details: rooms slide sideways, two at a time */}
-          {typed && shown.length > 2 && (
+          {typed && shown.length > (narrow ? 1 : 2) && (
             <div className="ml-auto flex items-center gap-1.5 mb-2 shrink-0">
               <span className="text-[12px] mr-1" style={{ color: IB.secondary }}>{shown.length} rooms</span>
               <button onClick={() => slide(-1)} aria-label="Previous rooms" className="w-8 h-8 rounded-full border bg-white hover:bg-[#F9FAFB] flex items-center justify-center" style={{ borderColor: IB.divider }}><ChevronLeft size={16} /></button>
@@ -139,12 +144,18 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
       )}
       {shown.length === 0 && <div className="text-[13px] py-3" style={{ color: IB.secondary }}>No room matches all of these. Clear a filter to see more.</div>}
       {typed ? (
+        // Cards peek off the edge (2.5 in a wide panel, 1.5 in the narrow map panel) and the side with
+        // more rooms fades out, so it reads as "scroll sideways".
+        <div className="relative">
         <div ref={strip} className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 -mx-1 px-1">
           {shown.map((c) => (
-            <div key={c.k} className="snap-start shrink-0 flex" style={{ width: "calc(50% - 6px)", minWidth: narrow ? 140 : 240 }}>
+            <div key={c.k} className="snap-start shrink-0 flex" style={{ width: narrow ? "calc((100% - 12px) / 1.5)" : "calc((100% - 24px) / 2.5)", minWidth: narrow ? 150 : 200 }}>
               <div className="w-full flex flex-col [&>div]:flex-1"><RateCard c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} compact={narrow} /></div>
             </div>
           ))}
+        </div>
+          {!edge.end && <div className="pointer-events-none absolute top-0 bottom-2 right-0 w-12 bg-gradient-to-l from-white to-transparent" />}
+          {!edge.start && <div className="pointer-events-none absolute top-0 bottom-2 left-0 w-8 bg-gradient-to-r from-white to-transparent" />}
         </div>
       ) : (
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
