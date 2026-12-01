@@ -122,9 +122,9 @@ export function Title({ h, v, actions }) {
   const type = h.type === "Resort" ? "resort" : "hotel";
   const seller = [
     ["TravClan", h.ib?.travclan_id],
-    ["TBO", h.ib?.tbo_id || "—"],
+    ["TBO", h.ib?.tbo_id || "Not set"],
     ["Contracted", h.ib?.contracted ? "Yes ©" : "No"],
-    ["Recommended", h.ib?.recommended === true ? "👍" : h.ib?.recommended === false ? "👎" : "—"],
+    ["Recommended", h.ib?.recommended === true ? "👍" : h.ib?.recommended === false ? "👎" : "Not set"],
     ["Transfers", h.ib?.private_sic],
   ];
   if (v === "center")

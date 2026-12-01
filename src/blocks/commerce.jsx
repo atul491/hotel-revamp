@@ -410,13 +410,13 @@ export function SellerPanel({ h, ctx }) {
   const rate = room.rates.find((r) => r.rate_id === ctx.sel.rateId) || room.rates[0];
   const m = h.ib.master || {};
   const rows = [
-    ["TravClan / TBO", `${h.ib.travclan_id} / ${h.ib.tbo_id || "—"}`],
+    ["TravClan / TBO", `${h.ib.travclan_id} / ${h.ib.tbo_id || "Not set"}`],
     ["Contracted", h.ib.contracted ? "Yes ©" : "No"],
-    ["Recommended", h.ib.recommended === true ? "👍 Yes" : h.ib.recommended === false ? "👎 No" : "—"],
+    ["Recommended", h.ib.recommended === true ? "👍 Yes" : h.ib.recommended === false ? "👎 No" : "Not set"],
     ["Transfers", h.ib.private_sic],
     ["Selected rate", `${rate.name} (${rate.board_basis.type})`],
     ...rateSeller(rate),
-    ["Static score", m.static_score ?? "—"],
+    ["Static score", m.static_score ?? "Not set"],
     ["Beachfront", m.beachfront ? "Yes" : "No"],
   ];
   return (

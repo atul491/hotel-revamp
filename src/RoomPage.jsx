@@ -130,8 +130,9 @@ export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId, s
       {sell && opened && (
         <div className="sticky bottom-0 -mx-5 -mb-6 mt-6 px-5 py-3 bg-white border-t flex items-center gap-3" style={{ borderColor: IB.divider, boxShadow: "0 -4px 12px rgba(15,23,42,.06)" }}>
           <div className="min-w-0">
-            <div style={{ fontSize: 20, lineHeight: "24px", fontWeight: 700, color: IB.navy }}>₹{(price * nights).toLocaleString("en-IN")} <span style={{ fontSize: 12.5, fontWeight: 500, color: IB.secondary }}>for {nights} night{nights === 1 ? "" : "s"}</span></div>
-            <div className="truncate" style={{ fontSize: 12.5, color: IB.secondary }}>₹{price.toLocaleString("en-IN")} /night · {opened.board_basis.description} · <span className="uppercase">{opened.supplier}</span></div>
+            <div className="whitespace-nowrap" style={{ fontSize: 20, lineHeight: "24px", fontWeight: 700, color: IB.navy }}>₹{(price * nights).toLocaleString("en-IN")}</div>
+            <div className="whitespace-nowrap" style={{ fontSize: 12.5, color: IB.secondary }}>for {nights} night{nights === 1 ? "" : "s"} · ₹{price.toLocaleString("en-IN")} /night</div>
+            <div className="truncate" style={{ fontSize: 12, color: IB.secondary }}>{opened.board_basis.description} · <span className="uppercase">{opened.supplier}</span></div>
           </div>
           <button onClick={() => ctx.book?.(h, opened.rate_id)} title={selected ? "Click again to unselect" : "Choose this room for the itinerary"}
             className="group/sel ml-auto shrink-0 rounded-full px-5" style={{ height: 40, fontSize: 14, fontWeight: 700, border: `1.5px solid ${IB.pink}`, background: IB.pink, color: "#fff", opacity: 1 }}>

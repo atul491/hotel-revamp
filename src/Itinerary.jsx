@@ -62,7 +62,7 @@ function EmptyCard({ onSelect }) {
   return (
     <div className="flex-1 min-h-[112px] rounded-xl border border-dashed border-[#D0D5DD] flex flex-col items-center justify-center gap-2 py-4">
       <button onClick={onSelect} className="h-10 px-6 rounded-full border-[1.5px] text-[16px] font-bold hover:bg-[#F5F6FA]" style={{ borderColor: NAVY }}>Select Hotel</button>
-      <div className="text-[14px] text-[#667085]">Results ready — pick a hotel above.</div>
+      <div className="text-[14px] text-[#667085]">Results ready. Pick a hotel above.</div>
     </div>
   );
 }

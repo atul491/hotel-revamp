@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { X, ChevronDown, ChevronLeft, Check, MapPin } from "lucide-react";
+import { X, ChevronDown, ChevronLeft, Check, MapPin, CalendarDays } from "lucide-react";
 import { inr } from "./kit";
 import { PLACES, KINDS, nearest, fmtKm, findPlace, placeName, span, tripText, trip } from "./data/places";
 import { PlacePicker, ReachTag, clearNear } from "./blocks/NearPlace";
@@ -57,9 +57,9 @@ function tipHtml(p, d) {
     + `</div>`;
 }
 
-// Side panels as a share of the map width: about a fifth each (list and details), the rest is map.
-const LIST_W = "19%";
-const DETAIL_W = "20%";
+// Side panels as a share of the map width: list 20%, details 25% (45% together), the rest is map.
+const LIST_W = "20%";
+const DETAIL_W = "25%";
 const TYPE_OPTS = ["Private", "SIC", "Gold", "Silver", "Bronze"];
 const SHORT = { airport: "Airport", transit: "Metro / bus stand", meeting: "Meeting", activity: "Activities", food: "Food" };
 const toggle = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
@@ -249,8 +249,12 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
       <div className="bg-white rounded-2xl overflow-hidden flex flex-col shadow-2xl" style={{ width: "99vw", height: "99vh" }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-4 py-2.5 border-b border-divider shrink-0">
           <b className="text-[15px]">{city} on the map</b>
+          {/* The stay these hotels are priced for */}
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-head bg-[#F2F4F7] rounded-full px-2.5 py-1 whitespace-nowrap">
+            <CalendarDays size={13} className="text-sub" /> {ctx.from} – {ctx.to} · {ctx.nights} night{ctx.nights === 1 ? "" : "s"} · {ctx.rooms || 1} room{(ctx.rooms || 1) === 1 ? "" : "s"} · {ctx.adults || 2} adults
+          </span>
           <span className="text-[13px] text-sub">
-            {focus ? <>Details and everything around <b className="text-head">{focus.name}</b></> : <>{shown.length} hotels · prices for {ctx.nights} nights · pick a hotel to see what's around it</>}
+            {focus ? <>Details and everything around <b className="text-head">{focus.name}</b></> : <>{shown.length} hotels · pick a hotel to see what's around it</>}
           </span>
           <button onClick={onClose} className="ml-auto w-9 h-9 rounded-full hover:bg-surface flex items-center justify-center" title="Close map"><X size={18} /></button>
         </div>
@@ -386,7 +390,7 @@ function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set }) {
 // ─── Filters along the bottom of the map: same state as the list's left column ───
 function FilterBar({ f, set, range, count, show, setShow, cityHotels = [] }) {
   const max = f.max || range[1];
-  const min = Math.min(f.min || 0, max);
+  const min = Math.max(range[0], Math.min(f.min || range[0], max));
   const active = f.type.length + f.refund.length + (f.roomType?.length || 0) + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
   return (
     <div className="absolute left-0 right-0 bottom-0 z-[500] flex items-center gap-2 flex-wrap bg-white border-t border-divider px-3 py-2 shadow-[0_-2px_8px_rgba(15,23,42,.08)]" style={{ fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
@@ -397,7 +401,7 @@ function FilterBar({ f, set, range, count, show, setShow, cityHotels = [] }) {
       <div className="flex items-center gap-2 pl-2 border-l border-divider">
         <span className="text-[12.5px] font-semibold text-head whitespace-nowrap" title="Per night">Price</span>
         <span className="text-[12.5px] text-sub whitespace-nowrap">{inr(min)} – {inr(max)}</span>
-        <PriceRange floor={0} ceil={range[1]} lo={min} hi={max} onChange={(lo, hi) => set({ ...f, min: lo <= 0 ? 0 : lo, max: hi >= range[1] ? 0 : hi })} className="w-[140px]" />
+        <PriceRange floor={range[0]} ceil={range[1]} lo={min} hi={max} onChange={(lo, hi) => set({ ...f, min: lo <= range[0] ? 0 : lo, max: hi >= range[1] ? 0 : hi })} className="w-[140px]" />
       </div>
       {/* What's drawn on the map: each kind toggles on / off */}
       {show && (

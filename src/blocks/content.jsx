@@ -223,7 +223,7 @@ export function Location({ h, v }) {
   const [tab, setTab] = useState(groups[0]);
   const m = h.ib?.master || {};
   const title = <H2>Where you'll be<DataSource s="both" /></H2>;
-  const seller = <SellerNote items={[["Region", m.region || "—"], ["Beachfront", m.beachfront ? "Yes" : "No"], ["Beach", m.distance_from_beach_km != null ? `${m.distance_from_beach_km} km` : "—"]]} />;
+  const seller = <SellerNote items={[["Region", m.region || "Not set"], ["Beachfront", m.beachfront ? "Yes" : "No"], ["Beach", m.distance_from_beach_km != null ? `${m.distance_from_beach_km} km` : "Not set"]]} />;
   const address = (
     <div className="flex gap-2.5 items-start">
       <span className="w-9 h-9 shrink-0 flex items-center justify-center" style={well("#EAF2FE", "#1570EF")}><MapPin size={17} /></span>
@@ -237,7 +237,7 @@ export function Location({ h, v }) {
     return (
       <section>{title}{address}
         <div className="flex flex-wrap gap-1.5 mt-3">
-          {[[Navigation, `${h.distanceFromCenter} km to centre`], [WavesIco, `${m.distance_from_beach_km ?? 0.2} km to the beach`], [Plane, airport ? `${span(airport)} to airport` : "Airport: —"]].map(([I, t]) => (
+          {[[Navigation, `${h.distanceFromCenter} km to centre`], [WavesIco, `${m.distance_from_beach_km ?? 0.2} km to the beach`], [Plane, airport ? `${span(airport)} to airport` : "Airport: not set"]].map(([I, t]) => (
             <span key={t} className="inline-flex items-center gap-1 border border-divider px-2.5 py-1 text-[12px]" style={{ borderRadius: "var(--rp)" }}><I size={13} /> {t}</span>
           ))}
         </div>{seller}

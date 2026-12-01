@@ -110,7 +110,7 @@ function Gallery({ h, onClose, onOpen }) {
   const list = cat === "All" ? h.photos : h.photos.filter((p) => p.category === cat);
   return (
     <div data-modal="gallery" className="fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-6" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-[980px] max-h-full flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-2xl w-full max-w-[980px] h-full max-h-[86vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="shrink-0 flex items-center gap-3 px-5 py-3 border-b border-divider">
           <b className="text-[16px]">{h.name}</b><span className="text-[13px] text-sub">{h.photos.length} photos</span>
           <button onClick={onClose} className="ml-auto w-8 h-8 rounded-full hover:bg-surface flex items-center justify-center"><X size={18} /></button>

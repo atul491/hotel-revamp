@@ -127,7 +127,7 @@ export default function HotelSetup({ stay, onClose, onPickHotel }) {
                   title={r.city ? `Choose a hotel in ${r.city}` : "Pick a location first"}>
                   {r.byGuest ? "Booked by guest" : hotel && !stale ? hotel.name : "Add Hotels"}
                 </button>
-                <div className={`${FIELD} truncate ${rate && !stale ? "" : "text-[#98A2B3]"}`}>{r.byGuest ? "—" : rate && !stale ? rate.room.name : "Room Type"}</div>
+                <div className={`${FIELD} truncate ${rate && !stale ? "" : "text-[#98A2B3]"}`}>{r.byGuest ? "Booked by guest" : rate && !stale ? rate.room.name : "Room Type"}</div>
                 <div>
                   <div className={`${FIELD} ${rate && !stale ? "font-semibold" : "text-[#98A2B3]"}`} style={stale ? { borderLeft: "3px solid #B54708" } : undefined}>
                     {r.byGuest ? "₹0" : rate && !stale ? `₹${(rate.r.pricing.selling_price * r.nights).toLocaleString("en-IN")}` : "Price"}
