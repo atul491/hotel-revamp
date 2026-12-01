@@ -164,7 +164,10 @@ function Box({ on, onClick, children }) {
 
 function FilterBody({ f, set, range, city, count, hotels = [] }) {
   // Room Type options this city actually has, with how many hotels have such a room.
-  const roomOpts = ROOM_TYPE_OPTS.map((o) => ({ ...o, n: hotels.filter((h) => hotelHasRoom(h, [o.id])).length })).filter((o) => o.n > 0 || (f.roomType || []).includes(o.id));
+  const picked = f.roomType || [];
+  // Each count = hotels you would get with this option added to what is already picked (so they change as you pick).
+  const roomOpts = ROOM_TYPE_OPTS.map((o) => ({ ...o, n: hotels.filter((h) => hotelHasRoom(h, [...new Set([...picked, o.id])])).length }))
+    .filter((o) => hotels.some((h) => hotelHasRoom(h, [o.id])) || picked.includes(o.id));
   const stars = (n) => <span className="inline-flex ml-1">{Array.from({ length: n }).map((_, i) => <Star key={i} size={15} fill="#FDB022" color="#FDB022" strokeWidth={0} />)}</span>;
   const head = (I, t, extra) => (
     <div className="flex items-center gap-2 text-[14.5px] font-bold mb-1.5"><I size={15} style={{ color: "var(--accent)" }} /> {t} {extra}</div>

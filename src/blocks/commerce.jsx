@@ -60,33 +60,17 @@ export function roomTags(room, rate) {
 export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", limit = 0, typed = false }) {
   const { nights } = ctx;
   const [all, setAll] = useState(false);
-  const [want, setWant] = useState([]); // room-type filters picked (all must match)
-  const strip = useRef(null);
-  const [narrow, setNarrow] = useState(false); // under ~520px (the map's details panel): compact cards, still two at a time
+  const grid = useRef(null);
+  const [narrow, setNarrow] = useState(false); // under ~520px (the map's details panel): compact cards, still two per row
   useEffect(() => {
-    const el = strip.current;
+    const el = grid.current;
     if (!el) return;
-    const fit = () => {
-      setNarrow(el.clientWidth < 520);
-      setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
-    };
+    const fit = () => setNarrow(el.clientWidth < 520);
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    el.addEventListener("scroll", fit, { passive: true });
-    return () => { ro.disconnect(); el.removeEventListener("scroll", fit); };
+    return () => ro.disconnect();
   }, [typed]);
-  const [edge, setEdge] = useState({ start: true, end: false }); // which ends still have rooms to scroll to
-  // Jump by the rooms fully in view (two, or one in the narrow map panel).
-  const slide = (d) => {
-    const el = strip.current;
-    if (!el) return;
-    const kids = [...el.children];
-    const x = (k) => k.offsetLeft - kids[0].offsetLeft; // position inside the strip
-    const first = kids.findIndex((k) => x(k) + k.offsetWidth / 2 > el.scrollLeft);
-    const to = Math.max(0, Math.min(kids.length - 1, (first < 0 ? kids.length - 1 : first) + d * (narrow ? 1 : 2)));
-    el.scrollTo({ left: x(kids[to]), behavior: "smooth" });
-  };
   const cards = [];
   const byKey = {};
   h.rooms.forEach((room) =>
@@ -103,23 +87,13 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
   // The Room Type filter from the list or the map: only the rooms that match it.
   const picked = ctx.roomType || [];
   const fitting = picked.length ? cards.filter((c) => roomMatches(c.room, picked)) : cards;
-  const counts = {};
-  if (typed) fitting.forEach((c) => c.tags.forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
-  const chips = Object.keys(counts).filter((t) => counts[t] < fitting.length);
-  const shown = want.length ? fitting.filter((c) => want.every((t) => c.tags.includes(t))) : fitting;
+  const shown = fitting;
   return (
     <section style={{ fontFamily: "Geist, Inter, system-ui, sans-serif" }}>
       {!bare && (
         <div className="flex items-center gap-2">
           <H2>{title}<DataSource s="both" /></H2>
-          {/* Hotel details: rooms slide sideways, two at a time */}
-          {typed && shown.length > (narrow ? 1 : 2) && (
-            <div className="ml-auto flex items-center gap-1.5 mb-2 shrink-0">
-              <span className="text-[12px] mr-1" style={{ color: IB.secondary }}>{shown.length} rooms</span>
-              <button onClick={() => slide(-1)} aria-label="Previous rooms" className="w-8 h-8 rounded-full border bg-white hover:bg-[#F9FAFB] flex items-center justify-center" style={{ borderColor: IB.divider }}><ChevronLeft size={16} /></button>
-              <button onClick={() => slide(1)} aria-label="More rooms" className="w-8 h-8 rounded-full border bg-white hover:bg-[#F9FAFB] flex items-center justify-center" style={{ borderColor: IB.divider }}><ChevronRight size={16} /></button>
-            </div>
-          )}
+          {typed && <span className="ml-auto mb-2 text-[12px] shrink-0" style={{ color: IB.secondary }}>{shown.length} room{shown.length === 1 ? "" : "s"}</span>}
         </div>
       )}
       {picked.length > 0 && (
@@ -127,42 +101,20 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
           Showing {fitting.length} of {cards.length} rooms that match <b style={{ color: IB.navy }}>{picked.map(roomTypeLabel).join(" + ")}</b>
         </div>
       )}
-      {typed && chips.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-3" aria-label="Room type">
-          {chips.map((t) => {
-            const on = want.includes(t);
-            return (
-              <button key={t} onClick={() => setWant((w) => (on ? w.filter((x) => x !== t) : [...w, t]))}
-                className="h-7 px-2.5 rounded-full border text-[12px] font-semibold whitespace-nowrap transition-colors"
-                style={on ? { background: IB.navy, borderColor: IB.navy, color: "#fff" } : { borderColor: IB.divider, color: IB.body, background: "#fff" }}>
-                {t} <span style={{ opacity: 0.6 }}>{counts[t]}</span>
-              </button>
-            );
-          })}
-          {want.length > 0 && <button onClick={() => setWant([])} className="h-7 px-2 text-[12px] font-semibold" style={{ color: IB.pink }}>Clear</button>}
-        </div>
-      )}
-      {shown.length === 0 && <div className="text-[13px] py-3" style={{ color: IB.secondary }}>No room matches all of these. Clear a filter to see more.</div>}
+      {shown.length === 0 && <div className="text-[13px] py-3" style={{ color: IB.secondary }}>No room matches the Room Type filter. Clear it to see all rooms.</div>}
       {typed ? (
-        // Cards peek off the edge (2.5 in a wide panel, 1.5 in the narrow map panel) and the side with
-        // more rooms fades out, so it reads as "scroll sideways".
-        <div className="relative">
-        <div ref={strip} className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2 -mx-1 px-1">
-          {shown.map((c) => (
-            <div key={c.k} className="snap-start shrink-0 flex" style={{ width: narrow ? "calc((100% - 12px) / 1.5)" : "calc((100% - 24px) / 2.5)", minWidth: narrow ? 150 : 200 }}>
-              <div className="w-full flex flex-col [&>div]:flex-1"><RateCard c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} compact={narrow} /></div>
-            </div>
+        // Hotel details: two rooms in one row, the rest behind "Show all"; compact cards in the narrow map panel.
+        <div ref={grid} className="grid gap-3" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+          {(all ? shown : shown.slice(0, limit || 2)).map((c) => (
+            <div key={c.k} className="flex flex-col [&>div]:flex-1"><RateCard c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} compact={narrow} /></div>
           ))}
-        </div>
-          {!edge.end && <div className="pointer-events-none absolute top-0 bottom-2 right-0 w-12 bg-gradient-to-l from-white to-transparent" />}
-          {!edge.start && <div className="pointer-events-none absolute top-0 bottom-2 left-0 w-8 bg-gradient-to-r from-white to-transparent" />}
         </div>
       ) : (
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
         {(limit && !all ? shown.slice(0, limit) : shown).map((c) => <RateCard key={c.k} c={c} h={h} ctx={ctx} nights={nights} onOpenRoom={onOpenRoom} />)}
       </div>
       )}
-      {!typed && limit > 0 && shown.length > limit && (
+      {limit > 0 && shown.length > limit && (
         <button onClick={() => setAll((x) => !x)} className="mt-3 w-full h-10 rounded-full border bg-white hover:bg-[#F9FAFB] inline-flex items-center justify-center gap-1.5"
           style={{ borderColor: IB.divider, fontSize: 13.5, fontWeight: 600, color: IB.navy }}>
           {all ? "Show fewer rooms" : `Show all ${shown.length} rooms`} <ChevronDown size={15} className={all ? "rotate-180" : ""} />
