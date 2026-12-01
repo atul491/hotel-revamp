@@ -250,7 +250,7 @@ export function DetailLinks({ onImages, mapUrl }) {
 
 
 // ─── Photo viewer: a clicked photo opens big, on the same screen, with arrows, categories and thumbnails ───
-// photos: [{ url, caption?, category? }] or plain URLs. Rendered into <body> so it sits above any panel or map.
+// photos: [{ url, category? }] or plain URLs (Trailix photos have no caption). Rendered into <body> so it sits above any panel or map.
 export function PhotoViewer({ photos, start = 0, title, onClose }) {
   const list = photos.map((p) => (typeof p === "string" ? { url: p } : p));
   const cats = [...new Set(list.map((p) => p.category).filter(Boolean))];
@@ -289,8 +289,8 @@ export function PhotoViewer({ photos, start = 0, title, onClose }) {
         <button onClick={onClose} aria-label="Close photos" className="ml-auto w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center shrink-0"><X size={20} /></button>
       </div>
       <div className="flex-1 min-h-0 relative flex items-center justify-center px-16" onClick={(e) => e.stopPropagation()}>
-        <img src={p.url} alt={p.caption || ""} className="max-w-full max-h-full object-contain rounded-lg select-none" />
-        {p.caption && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[13px] bg-black/60 px-3 py-1 rounded-full">{p.caption}</div>}
+        <img src={p.url} alt="" className="max-w-full max-h-full object-contain rounded-lg select-none" />
+        {p.category && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[12.5px] bg-black/60 px-3 py-1 rounded-full">{p.category}</div>}
         {shown.length > 1 && (
           <>
             <button onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 text-[#181D27] hover:bg-white flex items-center justify-center"><ChevronLeft size={22} /></button>
@@ -311,3 +311,30 @@ export function PhotoViewer({ photos, start = 0, title, onClose }) {
     document.body,
   );
 }
+
+
+// ─── Photos grouped the way Trailix stores them ───
+// A Trailix photo has no category or caption; it only belongs to the hotel, one of its rooms,
+// or a dining outlet. So the groups are: Hotel, each room by name, and Dining.
+const bare = (u) => (u || "").split("?")[0];
+export function galleryPhotos(h) {
+  const roomOf = new Map();
+  (h.rooms || []).forEach((r) => (r.images || []).forEach((u) => { if (!roomOf.has(bare(u))) roomOf.set(bare(u), r.name); }));
+  const seen = new Set();
+  const out = [];
+  (h.photos || []).forEach((p) => {
+    const k = bare(p.url);
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push({ url: p.url, category: roomOf.get(k) || (p.category === "Dining" ? "Dining" : "Hotel") });
+  });
+  (h.rooms || []).forEach((r) => (r.images || []).forEach((u) => {
+    if (seen.has(bare(u))) return;
+    seen.add(bare(u));
+    out.push({ url: u, category: r.name });
+  }));
+  // Hotel first, then each room in its own order, then Dining.
+  const rank = (c) => (c === "Hotel" ? -1 : c === "Dining" ? 1e3 : (h.rooms || []).findIndex((r) => r.name === c));
+  return out.map((p, i) => [p, i]).sort((a, b) => rank(a[0].category) - rank(b[0].category) || a[1] - b[1]).map(([p]) => p);
+}
+export const galleryIndex = (list, url) => Math.max(0, list.findIndex((p) => bare(p.url) === bare(url)));

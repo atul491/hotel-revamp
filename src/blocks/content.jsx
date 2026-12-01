@@ -147,8 +147,27 @@ export function About({ h, v }) {
 // ─── Amenities ───
 export function Amenities({ h, v }) {
   const total = h.facilityGroups.reduce((n, g) => n + g.items.length, 0);
+  const [all, setAll] = useState(false);
   const title = <H2>What this place offers<DataSource s="app" /></H2>;
-  const more = <button className="mt-3 text-[13px] font-bold flex items-center gap-0.5" style={{ color: "var(--accent)" }}>View all {total} amenities <ChevronRight size={15} /></button>;
+  // Every amenity, grouped (text only: Trailix keeps no photos per amenity).
+  const full = all && (
+    <div className="mt-4 space-y-3 border-t border-divider pt-3">
+      {h.facilityGroups.map((g) => (
+        <div key={g.key}>
+          <div className="text-[13px] font-bold flex items-center gap-1.5 mb-1"><Ico name={g.icon} size={15} /> {g.title}</div>
+          <div className="text-[12.5px] text-sub leading-relaxed">{g.items.map((i) => i.label).join(" · ")}</div>
+        </div>
+      ))}
+    </div>
+  );
+  const more = (
+    <>
+      {full}
+      <button onClick={() => setAll((x) => !x)} className="mt-3 text-[13px] font-bold flex items-center gap-0.5" style={{ color: "var(--accent)" }}>
+        {all ? "Show fewer amenities" : `View all ${total} amenities`} <ChevronRight size={15} className={all ? "-rotate-90" : ""} />
+      </button>
+    </>
+  );
   if (v === "grid")
     return (
       <section>{title}
@@ -294,8 +313,9 @@ function ReviewCard({ r, w = "w-[260px]" }) {
       <div className="flex items-center gap-2">
         <span className="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold" style={{ background: "var(--accent-soft)", color: "var(--accent-ink)" }}>{r.name[0]}</span>
         <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-bold flex items-center gap-1">{r.name} {r.verified && <BadgeCheck size={13} color="#1570EF" />}</div>
-          <div className="text-[11px] text-sub truncate">{r.meta || r.date}</div>
+          <div className="text-[13px] font-bold flex items-center gap-1">{r.name}</div>
+          {/* Trailix keeps trip type and when they stayed, not the number of nights */}
+          <div className="text-[11px] text-sub truncate">{(r.meta || r.date).replace(/\s*·\s*\d+\s*nights?/i, "")}</div>
         </div>
         <SourceLogo s={r.source} />
       </div>
@@ -309,6 +329,8 @@ function ReviewCard({ r, w = "w-[260px]" }) {
 
 export function Reviews({ h, v }) {
   const s = h.reviewSummary;
+  const [all, setAll] = useState(false);
+  const allList = all && <div className="space-y-2 mt-3">{h.reviews.map((r) => <ReviewCard key={r.id} r={r} w="w-full" />)}</div>;
   const ai = (
     <div className="p-3.5 border border-[#E9E3FC]" style={{ background: "#F6F3FE", borderRadius: "var(--r)" }}>
       <div className="flex items-center gap-1.5 text-[13.5px] font-bold">What travellers are saying <span className="text-[10px] font-extrabold text-[#6941C6] bg-white px-1.5 py-0.5 rounded flex items-center gap-0.5"><Sparkles size={10} /> AI</span></div>
@@ -336,15 +358,16 @@ export function Reviews({ h, v }) {
   if (v === "summary")
     return (
       <section>{title}{ai}<div className="mt-2"><ReviewCard r={h.reviews[0]} w="w-full" /></div>
-        <button className="mt-2 text-[13px] font-bold" style={{ color: "var(--accent)" }}>Read all {h.reviews.length} reviews</button>
+        {allList}
+        <button onClick={() => setAll((x) => !x)} className="mt-2 text-[13px] font-bold" style={{ color: "var(--accent)" }}>{all ? "Show fewer reviews" : `Read all ${h.reviews.length} reviews`}</button>
       </section>
     );
   return (
     <section className="-mx-[var(--pad)] px-[var(--pad)] py-4" style={{ background: "var(--band)" }}>
       {title}
       {ai}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar mt-3">{h.reviews.map((r) => <ReviewCard key={r.id} r={r} />)}</div>
-      <button className="mt-3 text-[13px] font-bold" style={{ color: "var(--accent)" }}>Read all reviews</button>
+      {all ? allList : <div className="flex gap-2 overflow-x-auto no-scrollbar mt-3">{h.reviews.map((r) => <ReviewCard key={r.id} r={r} />)}</div>}
+      <button onClick={() => setAll((x) => !x)} className="mt-3 text-[13px] font-bold" style={{ color: "var(--accent)" }}>{all ? "Show fewer reviews" : `Read all ${h.reviews.length} reviews`}</button>
     </section>
   );
 }

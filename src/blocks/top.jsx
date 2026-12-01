@@ -106,7 +106,6 @@ function TabsMedia({ photos, cats }) {
         {list.map((p, i) => (
           <div key={i} className="relative shrink-0 w-[240px] h-full overflow-hidden" style={{ borderRadius: "var(--rw)" }}>
             <img src={p.url} className="w-full h-full object-cover" />
-            <span className="absolute bottom-2 left-2 text-[11px] text-white bg-black/55 px-2 py-0.5 rounded">{p.caption || p.category}</span>
           </div>
         ))}
       </div>
