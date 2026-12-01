@@ -1,5 +1,5 @@
 import { nearest, placeName, fmtKm, tripText, span } from "../data/places";
-import { KindDot, ReachTag } from "./NearPlace";
+import { KindDot } from "./NearPlace";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, MapPin, Sparkles, BadgeCheck, Navigation, Plane, Waves as WavesIco } from "lucide-react";
 import { H2, Ico, GoodBad, SourceLogo, SOURCE_NAME, Stars, DataSource, SellerNote } from "../kit";
@@ -290,7 +290,7 @@ export function Location({ h, v }) {
             {n.kind ? <KindDot kind={n.kind} size={36} /> : <img src={n.image} className="w-[58px] h-[58px] object-cover shrink-0" style={{ borderRadius: "var(--rw)" }} />}
             <div className="text-[12.5px] min-w-0 flex-1">
               <div className="font-bold text-[13px] truncate">{n.name}</div>
-              <div className="text-sub flex items-center gap-1.5 flex-wrap">{n.rating ? <>★ {n.rating} ({n.count?.toLocaleString("en-IN")}) · </> : null}{n.time} · {n.distance}{n.trip && <ReachTag d={n.trip} />}</div>
+              <div className="text-sub flex items-center gap-1.5 flex-wrap">{n.rating ? <>★ {n.rating} ({n.count?.toLocaleString("en-IN")}) · </> : null}{n.time} · {n.distance}</div>
               <div className="flex gap-1 mt-0.5">
                 {n.tags?.includes("indian") && <span className="text-[10.5px] font-bold px-1.5 rounded bg-[#FFF4E0] text-[#B54708]">Indian</span>}
                 {n.tags?.includes("pureveg") && <span className="text-[10.5px] font-bold px-1.5 rounded bg-[#ECFDF3] text-[#027A48]">Pure veg</span>}

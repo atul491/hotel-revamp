@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { X, ChevronDown, ChevronLeft, Check, MapPin, CalendarDays } from "lucide-react";
 import { inr } from "./kit";
 import { PLACES, KINDS, nearest, fmtKm, findPlace, placeName, span, tripText, trip } from "./data/places";
-import { PlacePicker, ReachTag, clearNear } from "./blocks/NearPlace";
+import { PlacePicker, clearNear } from "./blocks/NearPlace";
 import { PriceRange } from "./blocks/screen";
 import { ROOM_TYPE_OPTS, hotelHasRoom, roomTypeLabel } from "./data/roomTypes";
 import HotelPage from "./HotelPage";
@@ -383,8 +383,8 @@ function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set }) {
                   <span className="truncate">{h.neighbourhood}</span>
                 </div>
                 {h.near ? (
-                  <div className="flex items-center gap-1.5 min-w-0"><span className="text-[11.5px] font-semibold truncate" style={{ color: KINDS[h.near.place.kind].colour }}>{tripText(h.near)} · {fmtKm(h.near.km)} to {name(h.near.place)}</span><ReachTag d={h.near} /></div>
-                ) : near && <div className="flex items-center gap-1.5 min-w-0"><span className="text-[11.5px] text-sub truncate">📍 {fmtKm(near.km)} to meeting point</span><ReachTag d={near} /></div>}
+                  <div className="text-[11.5px] font-semibold truncate" style={{ color: KINDS[h.near.place.kind].colour }}>{tripText(h.near)} · {fmtKm(h.near.km)} to {name(h.near.place)}</div>
+                ) : near && <div className="text-[11.5px] text-sub truncate">📍 {fmtKm(near.km)} · {tripText(near)} to meeting point</div>}
                 <div className="text-[13px] font-extrabold" style={{ color: NAVY }}>{inr(r.pricing.selling_price * ctx.nights)} <span className="text-[11px] font-medium text-sub">({ctx.nights} nights)</span></div>
               </div>
             </button>

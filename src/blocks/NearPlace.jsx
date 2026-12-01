@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MapPin, ChevronDown, X, Search } from "lucide-react";
-import { PLACES, KINDS, placeKey, placeName, findPlace, reach } from "../data/places";
+import { PLACES, KINDS, placeKey, placeName, findPlace } from "../data/places";
 
 // ─── "Near a place": pick any activity, restaurant, stop or landmark in the city, then how far ───
 // Lives in the filters (f.near = "kind|name", f.nearR = metres, 0 = any distance), so the
@@ -23,12 +23,6 @@ export function KindDot({ kind, size = 18 }) {
   );
 }
 
-// Walkable / Short ride / Need a car, as a small pill.
-export function ReachTag({ d, className = "" }) {
-  if (!d) return null;
-  const r = reach(d);
-  return <span title={r.tip} className={`inline-flex items-center text-[10.5px] font-bold rounded px-1.5 py-[1px] whitespace-nowrap shrink-0 ${className}`} style={{ color: r.colour, background: r.bg }}>{r.label}</span>;
-}
 
 export const clearNear = (f) => ({ ...f, near: null, nearR: 0, sort: f.sort === "near" ? "best" : f.sort });
 
