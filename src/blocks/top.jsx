@@ -139,7 +139,7 @@ export function Title({ h, v, actions }) {
       <div>
         <div className="text-[10.5px] font-extrabold uppercase tracking-[0.9px] text-sub flex items-center gap-1"><MapPin size={11} /> {h.neighbourhood}</div>
         <div className="mt-1 flex items-center gap-3 flex-wrap">
-          <h1 className="flex-1 min-w-0" style={{ fontFamily: "var(--head-font)", fontSize: 24, fontWeight: 700, letterSpacing: -0.4 }}>{h.name}<DataSource s="both" /></h1>
+          <h1 className="flex-[1_1_200px] min-w-0 break-words" style={{ fontFamily: "var(--head-font)", fontSize: 24, fontWeight: 700, letterSpacing: -0.4 }}>{h.name}<DataSource s="both" /></h1>
           {actions}
         </div>
         <div className="mt-2 flex items-center gap-2 flex-wrap">
@@ -153,7 +153,7 @@ export function Title({ h, v, actions }) {
   return (
     <div>
       <div className="flex items-center gap-3 flex-wrap">
-        <h1 className="flex-1 min-w-0" style={{ fontFamily: "var(--head-font)", fontSize: 22, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.25 }}>
+        <h1 className="flex-[1_1_200px] min-w-0 break-words" style={{ fontFamily: "var(--head-font)", fontSize: 22, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.25 }}>
           {h.name} {h.ib?.contracted && <ContractedBadge />}<DataSource s="both" />
         </h1>
         {actions}

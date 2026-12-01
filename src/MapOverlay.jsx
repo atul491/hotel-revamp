@@ -56,9 +56,9 @@ function tipHtml(p, d) {
     + `</div>`;
 }
 
-// Side panels as a share of the map width: list and details together stay within 30%, the rest is map.
-const LIST_W = "11%";
-const DETAIL_W = "17%";
+// Side panels as a share of the map width: about a fifth each (list and details), the rest is map.
+const LIST_W = "19%";
+const DETAIL_W = "20%";
 const TYPE_OPTS = ["Private", "SIC", "Gold", "Silver", "Bronze"];
 const SHORT = { airport: "Airport", transit: "Metro / bus stand", meeting: "Meeting", activity: "Activities", food: "Food" };
 const toggle = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
@@ -257,13 +257,13 @@ export default function MapOverlay({ city, centre, hotels, ctx, onClose, filters
           <div ref={box} className="absolute inset-0" />
 
           {/* Left: the hotel list, always there */}
-          <div ref={listRef} className="absolute left-3 top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ width: LIST_W, minWidth: 150, fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
+          <div ref={listRef} className="absolute left-3 top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ width: LIST_W, minWidth: 220, fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
             <HotelList hotels={nearList} ctx={ctx} onPick={(id) => setFocusId(id === focusId ? null : id)} activeId={focusId} city={city} anchor={anchor} f={filters} set={setFilters} />
           </div>
 
           {/* Beside it: the picked hotel's detail page (and a room's page, opened from its rooms) */}
           {focus && (
-            <div className="absolute top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" ref={detailRef} style={{ left: `max(calc(${LIST_W} + 20px), 170px)`, width: DETAIL_W, minWidth: 230 }}>
+            <div className="absolute top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" ref={detailRef} style={{ left: `max(calc(${LIST_W} + 20px), 240px)`, width: DETAIL_W, minWidth: 300 }}>
               <div className="flex items-center gap-2 px-3 py-2 border-b border-divider shrink-0">
                 {roomObj ? (
                   <>
@@ -358,7 +358,7 @@ function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set }) {
           return (
             <button key={h.id} onClick={() => onPick(h.id)} className={`w-full flex gap-2 px-2.5 py-2 border-b border-divider text-left transition-colors group ${h.id === activeId ? "bg-[#EEF0F7]" : "hover:bg-[#F9FAFB]"}`}
               style={h.id === activeId ? { boxShadow: `inset 3px 0 0 ${NAVY}` } : undefined}>
-              <img src={h.photos[0].url} alt="" className="w-[46px] h-[46px] rounded-md object-cover shrink-0" />
+              <img src={h.photos[0].url} alt="" className="w-[60px] h-[60px] rounded-md object-cover shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[13.5px] font-bold truncate group-hover:text-[#E31B53]">{h.name}</span>
