@@ -1,3 +1,4 @@
+import { roomTypeTags } from "./data/roomTypes";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Ruler, BedDouble, Users, Eye, Check, Ban, ImageOff, Building2 } from "lucide-react";
 import { Ico, amenityIcon } from "./kit";
@@ -84,6 +85,11 @@ export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId, s
           </span>
         )}
       </div>
+      {roomTypeTags(room).length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-2" aria-label="Room type">
+          {roomTypeTags(room).map((t) => <span key={t} className="rounded px-1.5 py-[1px]" style={{ fontSize: 12, lineHeight: "18px", color: IB.body, background: "#F2F4F7" }}>{t}</span>)}
+        </div>
+      )}
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2.5">
           {chips.map((c) => (

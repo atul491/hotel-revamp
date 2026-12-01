@@ -7,6 +7,7 @@ import { useDesign } from "../design";
 import { TRIP_STAYS } from "../data/ibHotels";
 import { PlacePicker } from "./NearPlace";
 import { placeName } from "../data/places";
+import { ROOM_TYPE_OPTS, hotelHasRoom } from "../data/roomTypes";
 import { usePickedUser, UserVariantView } from "../user";
 
 // ─── Tier look (30 Sundays Gold / Silver / Bronze) ───
@@ -161,7 +162,9 @@ function Box({ on, onClick, children }) {
   );
 }
 
-function FilterBody({ f, set, range, city, count }) {
+function FilterBody({ f, set, range, city, count, hotels = [] }) {
+  // Room Type options this city actually has, with how many hotels have such a room.
+  const roomOpts = ROOM_TYPE_OPTS.map((o) => ({ ...o, n: hotels.filter((h) => hotelHasRoom(h, [o.id])).length })).filter((o) => o.n > 0 || (f.roomType || []).includes(o.id));
   const stars = (n) => <span className="inline-flex ml-1">{Array.from({ length: n }).map((_, i) => <Star key={i} size={15} fill="#FDB022" color="#FDB022" strokeWidth={0} />)}</span>;
   const head = (I, t, extra) => (
     <div className="flex items-center gap-2 text-[14.5px] font-bold mb-1.5"><I size={15} style={{ color: "var(--accent)" }} /> {t} {extra}</div>
@@ -171,7 +174,10 @@ function FilterBody({ f, set, range, city, count }) {
   return (
     <div className="space-y-4">
       <div>{head(Filter, "Hotel Type")}{TYPE_OPTS.map((t) => <Box key={t} on={f.type.includes(t)} onClick={() => set({ ...f, type: toggle(f.type, t) })}>{t}</Box>)}</div>
-      <div className="border-t border-divider pt-3">{head(Filter, "Room Type")}{["Refundable", "Non Refundable"].map((t) => <Box key={t} on={f.refund.includes(t)} onClick={() => set({ ...f, refund: toggle(f.refund, t) })}>{t}</Box>)}</div>
+      <div className="border-t border-divider pt-3">{head(Filter, "Room Type")}
+        {roomOpts.map((o) => <Box key={o.id} on={(f.roomType || []).includes(o.id)} onClick={() => set({ ...f, roomType: toggle(f.roomType || [], o.id) })}>{o.label} <span className="text-[11.5px] text-sub">{o.n}</span></Box>)}
+      </div>
+      <div className="border-t border-divider pt-3">{head(Filter, "Cancellation")}{["Refundable", "Non Refundable"].map((t) => <Box key={t} on={f.refund.includes(t)} onClick={() => set({ ...f, refund: toggle(f.refund, t) })}>{t}</Box>)}</div>
       <div className="border-t border-divider pt-3">{head(Star, "Star Rating")}{[5, 4, 3].map((n) => <Box key={n} on={f.stars.includes(n)} onClick={() => set({ ...f, stars: toggle(f.stars, n) })}>{n} Star {stars(n)}</Box>)}</div>
       {city && (
         <div className="border-t border-divider pt-3">
@@ -194,7 +200,7 @@ function FilterBody({ f, set, range, city, count }) {
 }
 
 export function activeCount(f) {
-  return f.type.length + f.refund.length + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
+  return f.type.length + f.refund.length + (f.roomType?.length || 0) + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
 }
 
 // ─── Price range with two handles: drag the left one for the lowest price, the right one for the highest ───
@@ -212,13 +218,13 @@ export function PriceRange({ floor, ceil, lo, hi, onChange, className = "" }) {
   );
 }
 
-export function Filters({ v, f, set, range, city, count }) {
+export function Filters({ v, f, set, range, city, count, hotels }) {
   const [open, setOpen] = useState(false);
   const n = activeCount(f);
   if (v === "column")
     return (
       <aside className="bg-white border border-divider p-4 self-start" style={{ borderRadius: "var(--r)" }}>
-        <FilterBody f={f} set={set} range={range} city={city} count={count} />
+        <FilterBody f={f} set={set} range={range} city={city} count={count} hotels={hotels} />
       </aside>
     );
   if (v === "chips") {

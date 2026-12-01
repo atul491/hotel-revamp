@@ -108,7 +108,7 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
     body = (
       <div className="text-center py-12 text-sub text-[14px]">
         Nothing matches those filters.{" "}
-        <button className="font-bold underline" style={{ color: "var(--accent)" }} onClick={() => setFilters({ ...filters, type: [], refund: [], stars: [], min: 0, max: 0, near: null, nearR: 0, sort: filters.sort === "near" ? "best" : filters.sort, q: "" })}>Clear filters</button>
+        <button className="font-bold underline" style={{ color: "var(--accent)" }} onClick={() => setFilters({ ...filters, type: [], refund: [], roomType: [], stars: [], min: 0, max: 0, near: null, nearR: 0, sort: filters.sort === "near" ? "best" : filters.sort, q: "" })}>Clear filters</button>
       </div>
     );
   } else if (picks.grouping === "headers") {
@@ -156,7 +156,7 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
             {picks.filters === "column" && (
               <div data-filter-col className="w-[240px] shrink-0 sticky top-4 hidden md:block space-y-3 overflow-y-auto overscroll-contain pr-1 -mr-1 hr-thin-scroll" style={{ maxHeight: "var(--filter-h, calc(100vh - 160px))" }}>
                 <MapCard key={city} city={TRIP_STAYS[city].city} centre={CITY_CENTRE[TRIP_STAYS[city].city] || CITY_CENTRE.Seminyak} hotels={list} onOpen={() => setMapOpen(true)} />
-                <Slot k="filters" s={S}><Filters v="column" f={filters} set={setF} range={priceRange} city={TRIP_STAYS[city].city} count={list.length} /></Slot></div>
+                <Slot k="filters" s={S}><Filters v="column" f={filters} set={setF} range={priceRange} city={TRIP_STAYS[city].city} count={list.length} hotels={stay.cityHotels} /></Slot></div>
             )}
             <div className="flex-1 min-w-0 space-y-3">
               {toolbarPanel}
@@ -178,7 +178,7 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
         {picks.rail === "bar" && <PriceDetails v="bar" trip={trip} />}
         <Slot k="support" s={S}><Support v={picks.support} absolute={!fixedSupport} /></Slot>
         {mapOpen && (
-          <MapOverlay city={TRIP_STAYS[city].city} centre={CITY_CENTRE[TRIP_STAYS[city].city] || CITY_CENTRE.Seminyak} hotels={list} ctx={ctx} onClose={() => setMapOpen(false)} filters={filters} setFilters={setF} priceRange={priceRange} />
+          <MapOverlay city={TRIP_STAYS[city].city} centre={CITY_CENTRE[TRIP_STAYS[city].city] || CITY_CENTRE.Seminyak} hotels={list} cityHotels={stay.cityHotels} ctx={ctx} onClose={() => setMapOpen(false)} filters={filters} setFilters={setF} priceRange={priceRange} />
         )}
 
         {drawer && picks.detail !== "inline" && (

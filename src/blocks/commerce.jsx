@@ -1,3 +1,4 @@
+import { roomTypeTags, roomMatches, roomTypeLabel } from "../data/roomTypes";
 import { useState } from "react";
 import { Check, ChevronDown, ChevronRight, ArrowLeftRight, FileText, Ruler, BedDouble, Eye, Utensils } from "lucide-react";
 import { H2, Ico, Stars, BookingB, inr, DataSource, SellerNote, useView, Btn, AmenityIcons } from "../kit";
@@ -45,22 +46,10 @@ const IB = {
 const MEAL_SHORT = { BB: "Breakfast", RO: "Room Only", HB: "Half Board", FB: "Full Board", AI: "All Inclusive" };
 
 // ─── Room type, the way Booking.com tags rooms ───
-// Built only from fields Trailix keeps per room (name, bed configs, max occupancy, view,
-// balcony / bathtub / private pool) and from the rate (refundable, meal plan).
+// Room facts from Trailix (beds, sleeps, size, view, balcony / bathtub / private pool), plus the
+// rate's refundability and meal plan from IB, which the room-type chips also filter on.
 export function roomTags(room, rate) {
-  const name = room.name || "";
-  const beds = `${room.beds || ""} ${name}`;
-  const am = (room.amenities || []).join(" | ");
-  const t = [];
-  const cls = /villa/i.test(name) ? "Villa" : /suite/i.test(name) ? "Suite" : /studio/i.test(name) ? "Studio" : null;
-  if (cls) t.push(cls);
-  const bed = /king/i.test(beds) ? "King bed" : /queen/i.test(beds) ? "Queen bed" : /twin/i.test(beds) ? "Twin beds" : /double/i.test(beds) ? "Double bed" : /single/i.test(beds) ? "Single bed" : null;
-  if (bed) t.push(bed);
-  if (room.sleeps) t.push(`Sleeps ${room.sleeps}`);
-  if (room.view) t.push(room.view.replace(/^./, (c) => c.toUpperCase()));
-  if (/private pool|plunge pool/i.test(am + name)) t.push("Private pool");
-  if (/balcony|terrace/i.test(am)) t.push("Balcony");
-  if (/bathtub|soaking tub/i.test(am)) t.push("Bathtub");
+  const t = roomTypeTags(room);
   if (rate) {
     if (rate.is_refundable) t.push("Refundable");
     if (rate.board_basis.type !== "RO") t.push(/half|dinner/i.test(rate.board_basis.description) ? "Breakfast and dinner" : "Breakfast included");
@@ -84,14 +73,22 @@ export function Rooms({ h, ctx, bare, onOpenRoom, title = "Select your room", li
   cards.forEach((c) => c.rates.sort((a, b) => a.pricing.selling_price - b.pricing.selling_price));
   cards.sort((a, b) => a.rates[0].pricing.selling_price - b.rates[0].pricing.selling_price);
   // Room-type filters: only the tags that actually split this hotel's rooms.
-  if (typed) cards.forEach((c) => { c.tags = roomTags(c.room, c.rates[0]); });
+  cards.forEach((c) => { c.tags = roomTags(c.room, c.rates[0]); });
+  // The Room Type filter from the list or the map: only the rooms that match it.
+  const picked = ctx.roomType || [];
+  const fitting = picked.length ? cards.filter((c) => roomMatches(c.room, picked)) : cards;
   const counts = {};
-  if (typed) cards.forEach((c) => c.tags.forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
-  const chips = Object.keys(counts).filter((t) => counts[t] < cards.length);
-  const shown = want.length ? cards.filter((c) => want.every((t) => c.tags.includes(t))) : cards;
+  if (typed) fitting.forEach((c) => c.tags.forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+  const chips = Object.keys(counts).filter((t) => counts[t] < fitting.length);
+  const shown = want.length ? fitting.filter((c) => want.every((t) => c.tags.includes(t))) : fitting;
   return (
     <section style={{ fontFamily: "Geist, Inter, system-ui, sans-serif" }}>
       {!bare && <H2>{title}<DataSource s="both" /></H2>}
+      {picked.length > 0 && (
+        <div className="text-[12.5px] mb-2" style={{ color: IB.secondary }}>
+          Showing {fitting.length} of {cards.length} rooms that match <b style={{ color: IB.navy }}>{picked.map(roomTypeLabel).join(" + ")}</b>
+        </div>
+      )}
       {typed && chips.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-3" aria-label="Room type">
           {chips.map((t) => {

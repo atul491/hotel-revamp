@@ -6,6 +6,7 @@ import { inr } from "./kit";
 import { PLACES, KINDS, nearest, fmtKm, findPlace, placeName, span, tripText, trip } from "./data/places";
 import { PlacePicker, ReachTag, clearNear } from "./blocks/NearPlace";
 import { PriceRange } from "./blocks/screen";
+import { ROOM_TYPE_OPTS, hotelHasRoom, roomTypeLabel } from "./data/roomTypes";
 import HotelPage from "./HotelPage";
 import RoomPage from "./RoomPage";
 
@@ -63,7 +64,7 @@ const TYPE_OPTS = ["Private", "SIC", "Gold", "Silver", "Bronze"];
 const SHORT = { airport: "Airport", transit: "Metro / bus stand", meeting: "Meeting", activity: "Activities", food: "Food" };
 const toggle = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
 
-export default function MapOverlay({ city, centre, hotels, ctx, onClose, filters, setFilters, priceRange }) {
+export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, ctx, onClose, filters, setFilters, priceRange }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const pinLayer = useRef(null);
@@ -289,7 +290,7 @@ export default function MapOverlay({ city, centre, hotels, ctx, onClose, filters
             </div>
           )}
 
-          {filters && <FilterBar f={filters} set={setFilters} range={priceRange} count={focus ? shown.length : nearList.length} show={show} setShow={setShow} />}
+          {filters && <FilterBar f={filters} set={setFilters} range={priceRange} count={focus ? shown.length : nearList.length} show={show} setShow={setShow} cityHotels={cityHotels} />}
         </div>
       </div>
       <style>{`
@@ -383,14 +384,15 @@ function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set }) {
 }
 
 // ─── Filters along the bottom of the map: same state as the list's left column ───
-function FilterBar({ f, set, range, count, show, setShow }) {
+function FilterBar({ f, set, range, count, show, setShow, cityHotels = [] }) {
   const max = f.max || range[1];
   const min = Math.min(f.min || 0, max);
-  const active = f.type.length + f.refund.length + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
+  const active = f.type.length + f.refund.length + (f.roomType?.length || 0) + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
   return (
     <div className="absolute left-0 right-0 bottom-0 z-[500] flex items-center gap-2 flex-wrap bg-white border-t border-divider px-3 py-2 shadow-[0_-2px_8px_rgba(15,23,42,.08)]" style={{ fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
       <Dropdown label="Hotel Type" options={TYPE_OPTS} value={f.type} onToggle={(x) => set({ ...f, type: toggle(f.type, x) })} />
-      <Dropdown label="Room Type" options={["Refundable", "Non Refundable"]} value={f.refund} onToggle={(x) => set({ ...f, refund: toggle(f.refund, x) })} />
+      <Dropdown label="Room Type" options={ROOM_TYPE_OPTS.filter((o) => cityHotels.some((h) => hotelHasRoom(h, [o.id]))).map((o) => o.id)} render={roomTypeLabel} value={f.roomType || []} onToggle={(x) => set({ ...f, roomType: toggle(f.roomType || [], x) })} />
+      <Dropdown label="Cancellation" options={["Refundable", "Non Refundable"]} value={f.refund} onToggle={(x) => set({ ...f, refund: toggle(f.refund, x) })} />
       <Dropdown label="Star Rating" options={[5, 4, 3]} render={(n) => <span>{n} Star <span className="text-[#FDB022]">{"★".repeat(n)}</span></span>} value={f.stars} onToggle={(x) => set({ ...f, stars: toggle(f.stars, x) })} />
       <div className="flex items-center gap-2 pl-2 border-l border-divider">
         <span className="text-[12.5px] font-semibold text-head whitespace-nowrap" title="Per night">Price</span>
@@ -412,7 +414,7 @@ function FilterBar({ f, set, range, count, show, setShow }) {
       )}
       <span className="ml-auto text-[12.5px] text-sub whitespace-nowrap">{count} hotel{count === 1 ? "" : "s"}</span>
       {active > 0 && (
-        <button onClick={() => set(clearNear({ ...f, type: [], refund: [], stars: [], min: 0, max: 0 }))} className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: "var(--accent)" }}>Clear</button>
+        <button onClick={() => set(clearNear({ ...f, type: [], refund: [], roomType: [], stars: [], min: 0, max: 0 }))} className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: "var(--accent)" }}>Clear</button>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { UNIVERSAL_HOTELS, IB_SAVED_STAY, TRIP_STAYS, TRIP_PRICES } from "./data/ibHotels";
 import { findPlace, trip as tripTo } from "./data/places";
+import { hotelHasRoom } from "./data/roomTypes";
 
 // One stay per city; the active tab decides which one is being edited.
 const stayOf = (i) => ({ ...TRIP_STAYS[i], adults: 2 });
@@ -14,7 +15,7 @@ const findRate = (h, rateId) => {
   return { room: h.rooms[0], r: h.rooms[0].rates[0] };
 };
 
-export const EMPTY_FILTERS = { type: [], refund: [], stars: [], min: 0, max: 0, near: null, nearR: 0, q: "", sort: "best", byGuest: false };
+export const EMPTY_FILTERS = { type: [], refund: [], roomType: [], stars: [], min: 0, max: 0, near: null, nearR: 0, q: "", sort: "best", byGuest: false };
 
 export function useStay(initialId = null) {
   const [openId, setOpenId] = useState(initialId);
@@ -79,6 +80,7 @@ export function useStay(initialId = null) {
       if (f.refund.length === 1 && f.refund[0] === "Refundable" && !anyRef) return false;
       if (f.refund.length === 1 && f.refund[0] === "Non Refundable" && !anyNon) return false;
       if (f.stars.length && !f.stars.includes(x.stars)) return false;
+      if (f.roomType?.length && !hotelHasRoom(x, f.roomType)) return false;
       if (f.min && x.ib.fromPrice < f.min) return false;
       if (f.max && x.ib.fromPrice > f.max) return false;
       if (f.q && !x.name.toLowerCase().includes(f.q.toLowerCase())) return false;
@@ -134,11 +136,12 @@ export function useStay(initialId = null) {
       selOf,
       setSelFor: (x, s) => setSels((p) => ({ ...p, [x.id]: s })),
       book,
+      roomType: filters.roomType || [], // Room Type filter: rooms shown are narrowed to these
       others: cityHotels.filter((x) => x.id !== h.id),
       open: setOpenId,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [h.id, sels, booking, baseNightly, city, tripVersion],
+    [h.id, sels, booking, baseNightly, city, tripVersion, filters.roomType],
   );
 
   return {
