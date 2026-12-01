@@ -1,4 +1,5 @@
 import { roomTypeTags } from "./data/roomTypes";
+import { PhotoViewer } from "./kit";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Ruler, BedDouble, Users, Eye, Check, Ban, ImageOff, Building2 } from "lucide-react";
 import { Ico, amenityIcon } from "./kit";
@@ -29,6 +30,7 @@ const chipIcon = (label) => {
 
 export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId, sell = false }) {
   const [i, setI] = useState(0);
+  const [zoom, setZoom] = useState(false);
   const photos = room.images || [];
   const amenities = room.amenities || [];
   const bathroom = amenities.filter((a) => BATHROOM.test(a));
@@ -48,7 +50,7 @@ export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId, s
       {photos.length > 0 ? (
         <div className="pt-4">
           <div className="relative overflow-hidden rounded-xl bg-[#f4f2f0]" style={{ aspectRatio: "16 / 10" }}>
-            <img src={photos[i]} alt="" className="w-full h-full object-cover" />
+            <button type="button" onClick={() => setZoom(true)} title="Open photo" className="w-full h-full cursor-zoom-in"><img src={photos[i]} alt="" className="w-full h-full object-cover" /></button>
             {photos.length > 1 && (
               <>
                 <button onClick={() => setI((i - 1 + photos.length) % photos.length)} className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white shadow flex items-center justify-center"><ChevronLeft size={18} /></button>
@@ -75,6 +77,8 @@ export default function RoomPage({ h, room, ctx, onOpenHotel, highlightRateId, s
           Photos not available yet for this room. Showing the details the supplier sent.
         </div>
       )}
+
+      {zoom && <PhotoViewer photos={photos} start={i} title={room.name} onClose={() => setZoom(false)} />}
 
       {/* Title + chips */}
       <div className="mt-4 flex items-center gap-2.5 flex-wrap">

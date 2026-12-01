@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { DetailLinks } from "./kit";
+import { DetailLinks, PhotoViewer } from "./kit";
 import { useDesign } from "./design";
 import { Media, Title, Scores } from "./blocks/top";
 import { Honest, About, Amenities, Location, Reviews } from "./blocks/content";
@@ -56,6 +56,7 @@ export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom }) {
   const inset = picks.media === "strip";
   const S = { h, ctx };
   const [gallery, setGallery] = useState(false);
+  const [viewer, setViewer] = useState(null); // index of the photo open in the viewer
   // Opened from "+N more" on the list: land on that section.
   useEffect(() => {
     if (!jumpTo) return;
@@ -68,7 +69,7 @@ export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom }) {
   return (
     <div ref={local} style={{ fontSize: 14 }}>
       <div className={inset ? "" : "px-[var(--pad)] pt-[var(--pad)]"}>
-        <Slot k="media" s={S}><Media h={h} v={picks.media} /></Slot>
+        <Slot k="media" s={S}><Media h={h} v={picks.media} onOpen={setViewer} onAll={() => setGallery(true)} /></Slot>
       </div>
       <div className="px-[var(--pad)] pb-2">
         <div className="pt-4 space-y-3.5">
@@ -90,18 +91,25 @@ export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom }) {
         <div className="h-4" />
         <Slot k="cta" s={S}><Cta h={h} v={picks.cta} ctx={ctx} /></Slot>
       </div>
-      {gallery && <Gallery h={h} onClose={() => setGallery(false)} />}
+      {gallery && <Gallery h={h} onClose={() => setGallery(false)} onOpen={(i) => setViewer(i)} />}
+      {viewer != null && <PhotoViewer photos={h.photos} start={viewer} title={h.name} onClose={() => setViewer(null)} />}
     </div>
   );
 }
 
 // ─── Show Images: every photo, grouped by what it shows ───
-function Gallery({ h, onClose }) {
+function Gallery({ h, onClose, onOpen }) {
+  // Escape closes the gallery only (the map or drawer behind it stays).
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector('[data-modal="photos"]')) { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
   const cats = ["All", ...new Set(h.photos.map((p) => p.category))];
   const [cat, setCat] = useState("All");
   const list = cat === "All" ? h.photos : h.photos.filter((p) => p.category === cat);
   return (
-    <div className="fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-6" onClick={onClose}>
+    <div data-modal="gallery" className="fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-6" onClick={onClose}>
       <div className="bg-white rounded-2xl w-full max-w-[980px] max-h-full flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="shrink-0 flex items-center gap-3 px-5 py-3 border-b border-divider">
           <b className="text-[16px]">{h.name}</b><span className="text-[13px] text-sub">{h.photos.length} photos</span>
@@ -117,8 +125,8 @@ function Gallery({ h, onClose }) {
         </div>
         <div className="flex-1 overflow-y-auto px-5 pb-5 grid grid-cols-2 md:grid-cols-3 gap-2">
           {list.map((p, i) => (
-            <figure key={i} className="relative">
-              <img src={p.url} className="w-full aspect-[4/3] object-cover rounded-lg" />
+            <figure key={i} className="relative cursor-zoom-in" onClick={() => onOpen?.(h.photos.indexOf(p))} title="Open photo">
+              <img src={p.url} className="w-full aspect-[4/3] object-cover rounded-lg hover:opacity-90 transition-opacity" />
               {p.caption && <figcaption className="absolute bottom-1.5 left-1.5 text-[11px] text-white bg-black/55 px-2 py-0.5 rounded">{p.caption}</figcaption>}
             </figure>
           ))}

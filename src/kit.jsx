@@ -1,8 +1,9 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Ban, Bath, BedDouble, ConciergeBell, Flower2, Footprints, Hammer, Heart, IdCard, Info, Languages, Leaf,
   LogIn, PawPrint, Plug, Shield, Sun, Trees, Umbrella, Users, Utensils, Wallet, Waves, Wifi, Star, Check, X,
-  Car, Coffee, GlassWater, Wine, Dumbbell, Clock, Zap, Soup, BedSingle, Sparkles, LogOut, Image as ImageIcon, MapPin, Ruler,
+  Car, Coffee, GlassWater, Wine, Dumbbell, Clock, Zap, Soup, BedSingle, Sparkles, LogOut, Image as ImageIcon, MapPin, Ruler, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { useDesign } from "./design";
 
@@ -244,5 +245,69 @@ export function DetailLinks({ onImages, mapUrl }) {
         </>
       )}
     </div>
+  );
+}
+
+
+// ─── Photo viewer: a clicked photo opens big, on the same screen, with arrows, categories and thumbnails ───
+// photos: [{ url, caption?, category? }] or plain URLs. Rendered into <body> so it sits above any panel or map.
+export function PhotoViewer({ photos, start = 0, title, onClose }) {
+  const list = photos.map((p) => (typeof p === "string" ? { url: p } : p));
+  const cats = [...new Set(list.map((p) => p.category).filter(Boolean))];
+  const [cat, setCat] = useState("All");
+  const shown = cat === "All" ? list : list.filter((p) => p.category === cat);
+  const [i, setI] = useState(Math.min(start, list.length - 1));
+  const at = Math.min(i, shown.length - 1);
+  const p = shown[at] || list[0];
+  const go = (d) => setI((at + d + shown.length) % shown.length);
+  const strip = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.stopImmediatePropagation(); e.stopPropagation(); onClose(); } // only the viewer closes
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
+  useEffect(() => { strip.current?.querySelector(`[data-i="${at}"]`)?.scrollIntoView({ block: "nearest", inline: "center" }); }, [at, cat]);
+  return createPortal(
+    <div data-modal="photos" className="fixed inset-0 z-[200] bg-black/90 flex flex-col text-white" onClick={onClose} style={{ fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
+      <div className="flex items-center gap-3 px-5 py-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+        {title && <b className="text-[15px] truncate">{title}</b>}
+        <span className="text-[13px] text-white/70 shrink-0">{at + 1} / {shown.length}</span>
+        {cats.length > 1 && (
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar mx-2">
+            {["All", ...cats].map((c) => (
+              <button key={c} onClick={() => { setCat(c); setI(0); }} className="px-3 py-1 text-[12.5px] font-semibold rounded-full whitespace-nowrap border"
+                style={cat === c ? { background: "#fff", color: "#181D27", borderColor: "#fff" } : { borderColor: "rgba(255,255,255,.35)", color: "#fff" }}>
+                {c} {c === "All" ? list.length : list.filter((x) => x.category === c).length}
+              </button>
+            ))}
+          </div>
+        )}
+        <button onClick={onClose} aria-label="Close photos" className="ml-auto w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center shrink-0"><X size={20} /></button>
+      </div>
+      <div className="flex-1 min-h-0 relative flex items-center justify-center px-16" onClick={(e) => e.stopPropagation()}>
+        <img src={p.url} alt={p.caption || ""} className="max-w-full max-h-full object-contain rounded-lg select-none" />
+        {p.caption && <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[13px] bg-black/60 px-3 py-1 rounded-full">{p.caption}</div>}
+        {shown.length > 1 && (
+          <>
+            <button onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 text-[#181D27] hover:bg-white flex items-center justify-center"><ChevronLeft size={22} /></button>
+            <button onClick={() => go(1)} aria-label="Next photo" className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 text-[#181D27] hover:bg-white flex items-center justify-center"><ChevronRight size={22} /></button>
+          </>
+        )}
+      </div>
+      {shown.length > 1 && (
+        <div ref={strip} className="shrink-0 flex gap-2 px-5 py-3 overflow-x-auto no-scrollbar justify-start" onClick={(e) => e.stopPropagation()}>
+          {shown.map((x, k) => (
+            <button key={k} data-i={k} onClick={() => setI(k)} className="shrink-0 w-[84px] h-[60px] rounded-md overflow-hidden" style={{ outline: k === at ? "2px solid #fff" : "none", opacity: k === at ? 1 : 0.6 }}>
+              <img src={x.url} alt="" className="w-full h-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>,
+    document.body,
   );
 }

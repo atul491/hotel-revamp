@@ -5,7 +5,7 @@ import { Tags } from "./screen";
 import { useDesign } from "../design";
 
 // ─── Media ───
-export function Media({ h, v }) {
+export function Media({ h, v, onOpen, onAll }) {
   const photos = h.photos;
   const total = photos.length + (h.reels?.length || 0);
   const chrome = (
@@ -23,13 +23,18 @@ export function Media({ h, v }) {
   if (v === "mosaic")
     return (
       <div className="relative grid grid-cols-4 grid-rows-2 gap-1 h-[260px] overflow-hidden" style={{ borderRadius: "var(--r)" }}>
-        <img src={photos[0].url} className="col-span-2 row-span-2 w-full h-full object-cover" />
-        {photos.slice(1, 5).map((p, i) => (
-          <div key={i} className="relative">
-            <img src={p.url} className="w-full h-full object-cover" />
-            {i === 3 && <div className="absolute inset-0 bg-black/45 text-white font-bold text-sm flex items-center justify-center">+{photos.length - 5} photos</div>}
-          </div>
-        ))}
+        <button type="button" onClick={() => onOpen?.(0)} title="Open photo" className="col-span-2 row-span-2 overflow-hidden group/ph">
+          <img src={photos[0].url} className="w-full h-full object-cover transition-transform duration-300 group-hover/ph:scale-[1.03]" />
+        </button>
+        {photos.slice(1, 5).map((p, i) => {
+          const more = i === 3 && photos.length > 5;
+          return (
+            <button type="button" key={i} onClick={() => (more ? (onAll || onOpen)?.(4) : onOpen?.(i + 1))} title={more ? "See all photos" : "Open photo"} className="relative overflow-hidden group/ph">
+              <img src={p.url} className="w-full h-full object-cover transition-transform duration-300 group-hover/ph:scale-[1.05]" />
+              {more && <div className="absolute inset-0 bg-black/45 group-hover/ph:bg-black/60 transition-colors text-white font-bold text-sm flex items-center justify-center">+{photos.length - 5} photos</div>}
+            </button>
+          );
+        })}
       </div>
     );
 

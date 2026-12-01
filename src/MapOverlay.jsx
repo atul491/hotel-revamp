@@ -234,7 +234,7 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
   }, [focus, around, picked, hotels, centre, show, anchor, radius, nearList]);
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key !== "Escape") return; if (focusId) setFocusId(null); else onClose(); };
+    const onKey = (e) => { if (e.key !== "Escape" || document.querySelector("[data-modal]")) return; if (focusId) setFocusId(null); else onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, focusId]);
