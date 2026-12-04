@@ -4,7 +4,7 @@ import { useDesign } from "./design";
 import { ViewCtx, inr } from "./kit";
 import { ListCard } from "./blocks/ListCard";
 import { Rooms } from "./blocks/commerce";
-import { TopBar, Filters, Toolbar, Notice, TierHeader, PriceDetails, Bookings, Support, TIER } from "./blocks/screen";
+import { TopBar, Filters, Toolbar, Notice, CurationHeader, PriceDetails, Bookings, Support, CURATION } from "./blocks/screen";
 import HotelPage from "./HotelPage";
 import RoomPage from "./RoomPage";
 import MapOverlay, { MapCard } from "./MapOverlay";
@@ -32,7 +32,7 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const [tierTab, setTierTab] = useState("gold");
+  const [tierTab, setTierTab] = useState("handpicked");
   const userGrouping = usePickedUser("grouping");
   const S = stay;
 
@@ -115,19 +115,20 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
     </div>
   );
 
-  const tiers = ["gold", "silver", "bronze"].map((t) => [t, list.filter((x) => x.ib.tier === t)]).filter(([, l]) => l.length);
+  // Grouped by curation, as IB does: Handpicked, Collection, then Other Hotels.
+  const tiers = ["handpicked", "collection", "other"].map((t) => [t, list.filter((x) => (x.ib.curation || "other") === t)]).filter(([, l]) => l.length);
   let body;
   if (!list.length) {
     body = (
       <div className="text-center py-12 text-sub text-[14px]">
         Nothing matches those filters.{" "}
-        <button className="font-bold underline" style={{ color: "var(--accent)" }} onClick={() => setFilters({ ...filters, type: [], refund: [], roomType: [], stars: [], min: 0, max: 0, near: null, nearR: 0, sort: filters.sort === "near" ? "best" : filters.sort, q: "" })}>Clear filters</button>
+        <button className="font-bold underline" style={{ color: "var(--accent)" }} onClick={() => setFilters({ ...filters, type: [], refund: [], roomType: [], curation: [], experience: [], stars: [], min: 0, max: 0, near: null, nearR: 0, sort: filters.sort === "near" ? "best" : filters.sort, q: "" })}>Clear filters</button>
       </div>
     );
   } else if (picks.grouping === "headers") {
     body = tiers.map(([t, l], i) => (
-      <div key={t} className={i ? "pt-2 mt-4 border-t-2" : ""} style={{ borderColor: TIER[t].line }}>
-        <TierHeader tier={t} count={l.length} />
+      <div key={t} className={i ? "pt-2 mt-4 border-t-2" : ""} style={{ borderColor: CURATION[t].line }}>
+        <CurationHeader curation={t} count={l.length} />
         <div className="space-y-3">{l.map(card)}</div>
       </div>
     ));
@@ -138,8 +139,8 @@ export default function Screen({ stay, onOpenHotel, sources = false, fixedSuppor
         <div className="flex gap-1.5 mb-3">
           {tiers.map(([t, l]) => (
             <button key={t} onClick={() => setTierTab(t)} className="px-4 py-1.5 text-[13px] font-bold border"
-              style={{ borderRadius: "var(--rp)", background: cur[0] === t ? TIER[t].grad : "#fff", color: cur[0] === t ? TIER[t].fg : "#535862", borderColor: cur[0] === t ? "transparent" : "#E9EAEB" }}>
-              {TIER[t].label} <span className="opacity-70">{l.length}</span>
+              style={{ borderRadius: "var(--rp)", background: cur[0] === t ? CURATION[t].circle : "#fff", color: cur[0] === t ? "#fff" : "#535862", borderColor: cur[0] === t ? "transparent" : "#E9EAEB" }}>
+              {CURATION[t].label} <span className="opacity-70">{l.length}</span>
             </button>
           ))}
         </div>

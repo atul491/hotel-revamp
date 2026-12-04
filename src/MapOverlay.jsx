@@ -5,7 +5,7 @@ import { X, ChevronDown, ChevronLeft, Check, MapPin, CalendarDays, Search } from
 import { inr } from "./kit";
 import { PLACES, KINDS, nearest, fmtKm, findPlace, placeName, span, tripText, trip } from "./data/places";
 import { PlacePicker, clearNear } from "./blocks/NearPlace";
-import { PriceRange } from "./blocks/screen";
+import { PriceRange, CURATION_OPTS, EXPERIENCE_OPTS } from "./blocks/screen";
 import HotelPage from "./HotelPage";
 import RoomPage from "./RoomPage";
 
@@ -59,7 +59,7 @@ function tipHtml(p, d) {
 // Side panels as a share of the map width: list 20%, details 25% (45% together), the rest is map.
 const LIST_W = "20%";
 const DETAIL_W = "25%";
-const TYPE_OPTS = ["Private", "SIC", "Gold", "Silver", "Bronze"];
+const TYPE_OPTS = ["Private", "SIC"];
 const SHORT = { airport: "Airport", transit: "Metro / bus stand", meeting: "Meeting", activity: "Activities", food: "Food" };
 const toggle = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
 
@@ -71,6 +71,17 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
   const placeLayers = useRef({});
   const placeMarkers = useRef([]);
   const listRef = useRef(null);
+  const barRef = useRef(null);
+  const [barH, setBarH] = useState(52); // bottom bar height: it can wrap onto two lines on smaller screens
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const fit = () => setBarH(el.offsetHeight);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const detailRef = useRef(null);
   const [show, setShow] = useState(Object.fromEntries(Object.keys(KINDS).map((k) => [k, true])));
   // Open focused on the hotel already selected for this city, if it is in the list.
@@ -285,13 +296,13 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
           <div ref={box} className="absolute inset-0" />
 
           {/* Left: the hotel list, always there */}
-          <div ref={listRef} className="absolute left-3 top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ width: LIST_W, minWidth: 220, fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
+          <div ref={listRef} className="absolute left-3 top-3 z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ bottom: barH + 12, width: LIST_W, minWidth: 220, fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
             <HotelList hotels={nearList} ctx={ctx} onPick={(id) => setFocusId(id === focusId ? null : id)} activeId={focusId} city={city} anchor={anchor} f={filters} set={setFilters} q={q} setQ={setQ} />
           </div>
 
           {/* Beside it: the picked hotel's detail page (and a room's page, opened from its rooms) */}
           {focus && (
-            <div className="absolute top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" ref={detailRef} style={{ left: `max(calc(${LIST_W} + 20px), 240px)`, width: DETAIL_W, minWidth: 300 }}>
+            <div className="absolute top-3 z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" ref={detailRef} style={{ bottom: barH + 12, left: `max(calc(${LIST_W} + 20px), 240px)`, width: DETAIL_W, minWidth: 300 }}>
               <div className="flex items-center gap-2 px-3 py-2 border-b border-divider shrink-0">
                 {roomObj ? (
                   <>
@@ -317,7 +328,7 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
             </div>
           )}
 
-          {filters && <FilterBar f={filters} set={setFilters} range={priceRange} count={focus ? shown.length : nearList.length} show={show} setShow={setShow} cityHotels={cityHotels} cityName={city} />}
+          {filters && <FilterBar barRef={barRef} f={filters} set={setFilters} range={priceRange} count={focus ? shown.length : nearList.length} show={show} setShow={setShow} cityHotels={cityHotels} cityName={city} />}
         </div>
       </div>
       <style>{`
@@ -329,7 +340,7 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
         .hr-pin-focus { background: rgba(253,1,79,.72); font-size: 11.5px; font-weight: 700; padding: 4px 8px; border-radius: 6px; outline: 1.5px solid rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(253,1,79,.3); backdrop-filter: blur(1px); } .hr-pin-focus::after { border-top-color: rgba(253,1,79,.72); }
         .hr-pin-km { margin-left: 6px; padding-left: 6px; border-left: 1px solid rgba(255,255,255,.35); font-weight: 500; font-size: 11.5px; opacity: .9; }
         .hr-anchor { transform: translate(-13px, -13px); display: inline-flex; align-items: center; gap: 5px; color: #fff; font: 700 12px/1 Figtree, Inter, system-ui, sans-serif; padding: 6px 10px 6px 7px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(15,23,42,.35); white-space: nowrap; }
-        .z-\\[70\\] .leaflet-bottom { bottom: 50px; }
+        .z-\\[70\\] .leaflet-bottom { bottom: ${barH}px; }
         .hr-hotel { transform: translate(-22px, -22px); display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; background: ${NAVY}; border-radius: 999px; border: 2.5px solid #fff; box-shadow: 0 0 0 4px rgba(24,30,76,.18), 0 4px 12px rgba(24,30,76,.45); white-space: nowrap; font-family: Figtree, Inter, system-ui, sans-serif; }
         .hr-hotel-ico { width: 34px; height: 34px; border-radius: 50%; background: #FDB022; display: flex; align-items: center; justify-content: center; }
         .hr-hotel-ico svg { stroke: ${NAVY}; }
@@ -433,13 +444,15 @@ function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set, q, set
 }
 
 // ─── Filters along the bottom of the map: same state as the list's left column ───
-function FilterBar({ f, set, range, count, show, setShow, cityHotels = [], cityName }) {
+function FilterBar({ barRef, f, set, range, count, show, setShow, cityHotels = [], cityName }) {
   const max = f.max || range[1];
   const min = Math.max(range[0], Math.min(f.min || range[0], max));
-  const active = f.type.length + f.refund.length + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
+  const active = f.type.length + f.refund.length + (f.curation?.length || 0) + (f.experience?.length || 0) + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
   return (
-    <div className="absolute left-0 right-0 bottom-0 z-[500] flex items-center gap-2 flex-wrap bg-white border-t border-divider px-3 py-2 shadow-[0_-2px_8px_rgba(15,23,42,.08)]" style={{ fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
+    <div ref={barRef} className="absolute left-0 right-0 bottom-0 z-[500] flex items-center gap-2 flex-wrap bg-white border-t border-divider px-3 py-2 shadow-[0_-2px_8px_rgba(15,23,42,.08)]" style={{ fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
       <Dropdown label="Hotel Type" options={TYPE_OPTS} value={f.type} onToggle={(x) => set({ ...f, type: toggle(f.type, x) })} />
+      <Dropdown label="Curation" options={CURATION_OPTS.map(([id]) => id)} render={(id) => CURATION_OPTS.find(([k]) => k === id)[1]} value={f.curation || []} onToggle={(x) => set({ ...f, curation: toggle(f.curation || [], x) })} />
+      <Dropdown label="Experience" options={EXPERIENCE_OPTS.map(([id]) => id)} render={(id) => EXPERIENCE_OPTS.find(([k]) => k === id)[1]} value={f.experience || []} onToggle={(x) => set({ ...f, experience: toggle(f.experience || [], x) })} />
       <Dropdown label="Near a place" badge={findPlace(cityName, f.near) ? placeName(findPlace(cityName, f.near)) : ""} value={[]} wide>
         <div className="p-1.5 w-[300px]"><PlacePicker city={cityName} f={f} set={set} count={count} accent={NAVY} up /></div>
       </Dropdown>
@@ -465,7 +478,7 @@ function FilterBar({ f, set, range, count, show, setShow, cityHotels = [], cityN
       )}
       <span className="ml-auto text-[12.5px] text-sub whitespace-nowrap">{count} hotel{count === 1 ? "" : "s"}</span>
       {active > 0 && (
-        <button onClick={() => set(clearNear({ ...f, type: [], refund: [], roomType: [], stars: [], min: 0, max: 0 }))} className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: "var(--accent)" }}>Clear</button>
+        <button onClick={() => set(clearNear({ ...f, type: [], refund: [], roomType: [], curation: [], experience: [], stars: [], min: 0, max: 0 }))} className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: "var(--accent)" }}>Clear</button>
       )}
     </div>
   );

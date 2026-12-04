@@ -14,7 +14,7 @@ export default function Final() {
     </>
   );
   return (
-    <DesignOverride o={O} c={{ tags: ["tier", "transfer"], hiddenParts: [] }} replace>
+    <DesignOverride o={O} c={{ tags: ["curation", "experience", "transfer"], hiddenParts: [] }} replace>
       <Workspace title="Final" right={right} />
       {why && (
         <div className="fixed left-3 bottom-3 z-50 w-[360px] max-h-[60vh] overflow-y-auto bg-white rounded-xl shadow-2xl border border-gray-200 p-4 font-sans text-head">

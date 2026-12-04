@@ -15,7 +15,7 @@ const findRate = (h, rateId) => {
   return { room: h.rooms[0], r: h.rooms[0].rates[0] };
 };
 
-export const EMPTY_FILTERS = { type: [], refund: [], roomType: [], stars: [], min: 0, max: 0, near: null, nearR: 0, q: "", sort: "best", byGuest: false };
+export const EMPTY_FILTERS = { type: [], refund: [], roomType: [], curation: [], experience: [], stars: [], min: 0, max: 0, near: null, nearR: 0, q: "", sort: "best", byGuest: false };
 
 export function useStay(initialId = null) {
   const [openId, setOpenId] = useState(initialId);
@@ -73,8 +73,10 @@ export function useStay(initialId = null) {
       const types = f.type;
       if (types.includes("Private") && x.ib.private_sic !== "Private" && !types.includes("SIC")) return false;
       if (types.includes("SIC") && x.ib.private_sic !== "SIC" && !types.includes("Private")) return false;
-      const tiers = types.filter((t) => ["Gold", "Silver", "Bronze"].includes(t));
-      if (tiers.length && !tiers.map((t) => t.toLowerCase()).includes(x.ib.tier)) return false;
+      // Curation: Handpicked / Collection (booking DB), Wishlisted (the seller's wishlist). Any of the ticked.
+      const cur = f.curation || [];
+      if (cur.length && !cur.some((c) => (c === "wishlisted" ? wish.includes(x.id) : x.ib.curation === c))) return false;
+      if ((f.experience || []).length && !f.experience.includes(x.ib.experience)) return false;
       const anyRef = x.rooms.some((r) => r.rates.some((y) => y.is_refundable));
       const anyNon = x.rooms.some((r) => r.rates.some((y) => !y.is_refundable));
       if (f.refund.length === 1 && f.refund[0] === "Refundable" && !anyRef) return false;

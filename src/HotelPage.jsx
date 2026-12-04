@@ -74,7 +74,7 @@ export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom, noSel
       </div>
       <div className="px-[var(--pad)] pb-2">
         <div className="pt-4 space-y-3.5">
-          <Slot k="title" s={S}><Title h={h} v={picks.title} actions={links} hideSeller={noSeller} /></Slot>
+          <Slot k="title" s={S}><Title h={h} v={picks.title} actions={links} hideSeller /></Slot>
           <Slot k="scores" s={S}><Scores h={h} v={picks.scores} /></Slot>
           <Slot k="seller" s={S}><SellerPanel h={h} ctx={ctx} /></Slot>
         </div>

@@ -434,6 +434,10 @@ export function toUniversal(ib) {
       recommended: ib.recommended,
       private_sic: ib.private_sic,
       tier: ib.tier,
+      // Hotel ranking v2 (booking DB curation_level / experience_band, edited in Trailix).
+      // Sample values until wired: Gold → Handpicked, Silver → Collection; 5★ Luxury, 4★ Premium, else Value.
+      curation: ib.curation !== undefined ? ib.curation : ({ gold: "handpicked", silver: "collection" }[ib.tier] || null),
+      experience: ib.experience || (Number(ib.star_rating) >= 5 ? "luxe" : Number(ib.star_rating) === 4 ? "premium" : "value"),
       inclusions: ib.inclusions || [],
       // Nearest metro (Trailix nearby "transport" group) and the group pickup /
       // meeting point (fleet feed). Each is optional; the row skips a missing one.

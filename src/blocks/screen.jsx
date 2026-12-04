@@ -1,16 +1,29 @@
 import { useState } from "react";
 import {
-  Heart, ChevronLeft, ChevronRight, Check, Search, Info, Headphones, Filter, Star, IndianRupee, SlidersHorizontal, ChevronDown, X, MapPin, TrainFront, MapPinned,
+  Heart, ChevronLeft, ChevronRight, Check, Search, Info, Headphones, Filter, Star, IndianRupee, SlidersHorizontal, ChevronDown, X, MapPin, TrainFront, MapPinned, Crown, Award, Tag, Home,
 } from "lucide-react";
 import { inr, useView } from "../kit";
 import { useDesign } from "../design";
 import { TRIP_STAYS } from "../data/ibHotels";
 import { PlacePicker } from "./NearPlace";
 import { placeName } from "../data/places";
-import { ROOM_TYPE_OPTS, hotelHasRoom } from "../data/roomTypes";
 import { usePickedUser, UserVariantView } from "../user";
 
-// ─── Tier look (30 Sundays Gold / Silver / Bronze) ───
+// ─── Curation and experience (Hotel ranking v2: booking DB curation_level / experience_band) ───
+export const CURATION = {
+  handpicked: { label: "Handpicked", fg: "#E31B53", circle: "#E31B53", band: "transparent", line: "#FECDD6", pill: { bg: "#FFF0F4", fg: "#C00840" } },
+  collection: { label: "Collection", fg: "#181e4c", circle: "#181e4c", band: "linear-gradient(90deg,#F2F4F7,#FCFCFD)", line: "#D0D5DD", pill: { bg: "#EEF0F7", fg: "#181e4c" } },
+  other: { label: "Other Hotels", fg: "#475467", circle: "#475467", band: "linear-gradient(90deg,#F2F4F7,#FCFCFD)", line: "#E4E7EC" },
+};
+export const EXPERIENCE = {
+  luxe: { label: "Luxury", icon: "crown", bg: "#fff", fg: "#B54708", border: "#F5B544" },
+  premium: { label: "Premium", icon: "award", bg: "#F4F3FF", fg: "#5925DC", border: "#F4F3FF" },
+  value: { label: "Value", icon: "tag", bg: "#fff", fg: "#475467", border: "#D0D5DD" },
+};
+export const CURATION_OPTS = [["handpicked", "Handpicked"], ["collection", "Collection"], ["wishlisted", "Wishlisted"]];
+export const EXPERIENCE_OPTS = [["luxe", "Luxury"], ["premium", "Premium"], ["value", "Value"]];
+
+// ─── Tier look (30 Sundays Gold / Silver / Bronze; kept for the other design options) ───
 export const TIER = {
   gold: { label: "Gold", grad: "linear-gradient(135deg,#F9E29C,#D4A72C)", fg: "#6B4E00", band: "linear-gradient(90deg,#FFF6DA,#FFFDF5)", line: "#E8C55A" },
   silver: { label: "Silver", grad: "linear-gradient(135deg,#EEF0F3,#A9B0BC)", fg: "#475467", band: "linear-gradient(90deg,#F2F4F7,#FCFCFD)", line: "#C9CED6" },
@@ -22,6 +35,8 @@ export function tagList(h, custom, mode) {
   const refundable = h.rooms.some((r) => r.rates.some((x) => x.is_refundable));
   const all = {
     tier: h.ib.tier && { t: TIER[h.ib.tier].label.toUpperCase(), bg: TIER[h.ib.tier].grad, fg: TIER[h.ib.tier].fg },
+    curation: h.ib.curation && CURATION[h.ib.curation] && { t: CURATION[h.ib.curation].label, bg: CURATION[h.ib.curation].pill.bg, fg: CURATION[h.ib.curation].pill.fg },
+    experience: h.ib.experience && EXPERIENCE[h.ib.experience] && { t: EXPERIENCE[h.ib.experience].label, bg: EXPERIENCE[h.ib.experience].bg, fg: EXPERIENCE[h.ib.experience].fg, border: EXPERIENCE[h.ib.experience].border, icon: EXPERIENCE[h.ib.experience].icon },
     transfer: { t: h.ib.private_sic === "SIC" ? "SIC" : "Private", bg: h.ib.private_sic === "SIC" ? "#E31B53" : "#7F56D9", fg: "#fff" },
     refund: { t: refundable ? "Refundable" : "Non-refundable", bg: refundable ? "#ECFDF3" : "#FEF3F2", fg: refundable ? "#027A48" : "#B42318" },
     pick: h.sundaysPick && { t: "Sundays pick", bg: "linear-gradient(135deg,#FFF0F4,#FEF6E9)", fg: "#C00840" },
@@ -43,8 +58,8 @@ export function Tags({ h, v, className = "" }) {
   return (
     <div className={`flex flex-wrap gap-1 ${className}`}>
       {list.map((x) => (
-        <span key={x.k} className="text-[10.5px] font-extrabold tracking-wide px-2 py-[3px] whitespace-nowrap shadow-sm" style={{ background: x.bg, color: x.fg, borderRadius: "var(--rp)" }}>
-          {x.t}
+        <span key={x.k} className="text-[10.5px] font-extrabold tracking-wide px-2 py-[3px] whitespace-nowrap shadow-sm inline-flex items-center gap-1" style={{ background: x.bg, color: x.fg, borderRadius: "var(--rp)", border: x.border ? `1px solid ${x.border}` : undefined }}>
+          {x.icon === "crown" && <Crown size={11} />}{x.icon === "award" && <Award size={11} />}{x.icon === "tag" && <Tag size={11} />}{x.t}
         </span>
       ))}
     </div>
@@ -148,7 +163,7 @@ function CompactCity({ city, setCity, done }) {
 }
 
 // ─── Filters ───
-const TYPE_OPTS = ["Private", "SIC", "Gold", "Silver", "Bronze"];
+const TYPE_OPTS = ["Private", "SIC"];
 const toggle = (arr, x) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
 
 function Box({ on, onClick, children }) {
@@ -163,11 +178,6 @@ function Box({ on, onClick, children }) {
 }
 
 function FilterBody({ f, set, range, city, count, hotels = [] }) {
-  // Room Type options this city actually has, with how many hotels have such a room.
-  const picked = f.roomType || [];
-  // Each count = hotels you would get with this option added to what is already picked (so they change as you pick).
-  const roomOpts = ROOM_TYPE_OPTS.map((o) => ({ ...o, n: hotels.filter((h) => hotelHasRoom(h, [...new Set([...picked, o.id])])).length }))
-    .filter((o) => hotels.some((h) => hotelHasRoom(h, [o.id])) || picked.includes(o.id));
   const stars = (n) => <span className="inline-flex ml-1">{Array.from({ length: n }).map((_, i) => <Star key={i} size={15} fill="#FDB022" color="#FDB022" strokeWidth={0} />)}</span>;
   const head = (I, t, extra) => (
     <div className="flex items-center gap-2 text-[14.5px] font-bold mb-1.5"><I size={15} style={{ color: "var(--accent)" }} /> {t} {extra}</div>
@@ -177,9 +187,8 @@ function FilterBody({ f, set, range, city, count, hotels = [] }) {
   return (
     <div className="space-y-4">
       <div>{head(Filter, "Hotel Type")}{TYPE_OPTS.map((t) => <Box key={t} on={f.type.includes(t)} onClick={() => set({ ...f, type: toggle(f.type, t) })}>{t}</Box>)}</div>
-      <div className="border-t border-divider pt-3">{head(Filter, "Room Type")}
-        {roomOpts.map((o) => <Box key={o.id} on={(f.roomType || []).includes(o.id)} onClick={() => set({ ...f, roomType: toggle(f.roomType || [], o.id) })}>{o.label} <span className="text-[11.5px] text-sub">{o.n}</span></Box>)}
-      </div>
+      <div className="border-t border-divider pt-3">{head(Filter, "Curation")}{CURATION_OPTS.map(([id, l]) => <Box key={id} on={(f.curation || []).includes(id)} onClick={() => set({ ...f, curation: toggle(f.curation || [], id) })}>{l}</Box>)}</div>
+      <div className="border-t border-divider pt-3">{head(Filter, "Experience")}{EXPERIENCE_OPTS.map(([id, l]) => <Box key={id} on={(f.experience || []).includes(id)} onClick={() => set({ ...f, experience: toggle(f.experience || [], id) })}>{l}</Box>)}</div>
       <div className="border-t border-divider pt-3">{head(Filter, "Cancellation")}{["Refundable", "Non Refundable"].map((t) => <Box key={t} on={f.refund.includes(t)} onClick={() => set({ ...f, refund: toggle(f.refund, t) })}>{t}</Box>)}</div>
       <div className="border-t border-divider pt-3">{head(Star, "Star Rating")}{[5, 4, 3].map((n) => <Box key={n} on={f.stars.includes(n)} onClick={() => set({ ...f, stars: toggle(f.stars, n) })}>{n} Star {stars(n)}</Box>)}</div>
       {city && (
@@ -203,7 +212,7 @@ function FilterBody({ f, set, range, city, count, hotels = [] }) {
 }
 
 export function activeCount(f) {
-  return f.type.length + f.refund.length + (f.roomType?.length || 0) + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
+  return f.type.length + f.refund.length + (f.roomType?.length || 0) + (f.curation?.length || 0) + (f.experience?.length || 0) + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
 }
 
 // ─── Price range with two handles: drag the left one for the lowest price, the right one for the highest ───
@@ -232,7 +241,7 @@ export function Filters({ v, f, set, range, city, count, hotels }) {
     );
   if (v === "chips") {
     const quick = [["5 Star", () => set({ ...f, stars: toggle(f.stars, 5) }), f.stars.includes(5)], ["SIC", () => set({ ...f, type: toggle(f.type, "SIC") }), f.type.includes("SIC")],
-      ["Private", () => set({ ...f, type: toggle(f.type, "Private") }), f.type.includes("Private")], ["Gold", () => set({ ...f, type: toggle(f.type, "Gold") }), f.type.includes("Gold")],
+      ["Private", () => set({ ...f, type: toggle(f.type, "Private") }), f.type.includes("Private")], ["Handpicked", () => set({ ...f, curation: toggle(f.curation || [], "handpicked") }), (f.curation || []).includes("handpicked")],
       ["Refundable", () => set({ ...f, refund: toggle(f.refund, "Refundable") }), f.refund.includes("Refundable")]];
     return (
       <div className="flex flex-wrap gap-1.5 items-center">
@@ -303,6 +312,19 @@ export function Notice({ v }) {
   if (v === "callout")
     return <div className="flex gap-2 text-[13px] bg-[#FFFAEB] border border-[#FEDF89] text-[#93370D] px-3 py-2.5" style={{ borderRadius: "var(--rw)" }}><Info size={16} className="shrink-0 mt-0.5" /> {NOTE}</div>;
   return <div className="flex gap-2 text-[12.5px] text-sub items-center"><Info size={14} className="shrink-0" /> {NOTE}</div>;
+}
+
+// ─── Curation group header (Handpicked / Collection / Other Hotels), the way IB groups the list ───
+export function CurationHeader({ curation, count }) {
+  const c = CURATION[curation];
+  return (
+    <div className="flex items-center gap-3 my-3">
+      <span className="w-11 h-11 rounded-full flex items-center justify-center text-white shadow" style={{ background: c.circle }}><Home size={18} /></span>
+      <div className="flex-1 px-4 py-2.5 text-[16px] font-bold" style={{ background: c.band, borderRadius: "var(--rw)", color: c.fg }}>
+        {c.label} <span className="text-[12.5px] font-semibold text-sub ml-1">{count}</span>
+      </div>
+    </div>
+  );
 }
 
 // ─── Tier group header ───
