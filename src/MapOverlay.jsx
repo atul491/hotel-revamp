@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { X, ChevronDown, ChevronLeft, Check, MapPin, CalendarDays } from "lucide-react";
+import { X, ChevronDown, ChevronLeft, Check, MapPin, CalendarDays, Search } from "lucide-react";
 import { inr } from "./kit";
 import { PLACES, KINDS, nearest, fmtKm, findPlace, placeName, span, tripText, trip } from "./data/places";
 import { PlacePicker, clearNear } from "./blocks/NearPlace";
 import { PriceRange } from "./blocks/screen";
-import { ROOM_TYPE_OPTS, hotelHasRoom, roomTypeLabel } from "./data/roomTypes";
 import HotelPage from "./HotelPage";
 import RoomPage from "./RoomPage";
 
@@ -83,10 +82,14 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
   // Shared with the list's filters: the list already arrives filtered, sorted and with each hotel's distance.
   const anchor = findPlace(city, filters?.near);
   const radius = filters?.nearR || 0;
+  // Hotel search on the map: by name, within this city's hotels; the list and the pins both follow it.
+  const [q, setQ] = useState("");
+  useEffect(() => setQ(""), [city]);
   const nearList = useMemo(() => {
-    const hs = hotels.filter((h) => h.coords);
+    const term = q.trim().toLowerCase();
+    const hs = hotels.filter((h) => h.coords && (!term || h.name.toLowerCase().includes(term)));
     return anchor ? [...hs].sort((a, b) => (a.near?.km ?? 1e9) - (b.near?.km ?? 1e9)) : hs;
-  }, [hotels, anchor]);
+  }, [hotels, anchor, q]);
 
   // A filter that hides the focused hotel drops back to the overview.
   useEffect(() => { if (focusId && !focus) setFocusId(null); }, [focusId, focus]);
@@ -283,7 +286,7 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
 
           {/* Left: the hotel list, always there */}
           <div ref={listRef} className="absolute left-3 top-3 bottom-[64px] z-[500] bg-white border border-divider rounded-xl shadow-lg flex flex-col overflow-hidden" style={{ width: LIST_W, minWidth: 220, fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
-            <HotelList hotels={nearList} ctx={ctx} onPick={(id) => setFocusId(id === focusId ? null : id)} activeId={focusId} city={city} anchor={anchor} f={filters} set={setFilters} />
+            <HotelList hotels={nearList} ctx={ctx} onPick={(id) => setFocusId(id === focusId ? null : id)} activeId={focusId} city={city} anchor={anchor} f={filters} set={setFilters} q={q} setQ={setQ} />
           </div>
 
           {/* Beside it: the picked hotel's detail page (and a room's page, opened from its rooms) */}
@@ -309,12 +312,12 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
               <div className="flex-1 overflow-y-auto">
                 {roomObj
                   ? <RoomPage h={focus} room={roomObj} ctx={focusCtx} highlightRateId={room.rateId} onOpenHotel={() => setRoom(null)} sell />
-                  : <HotelPage key={focus.id} h={focus} ctx={focusCtx} onOpenRoom={(roomId, rateId) => setRoom({ roomId, rateId })} />}
+                  : <HotelPage key={focus.id} h={focus} ctx={focusCtx} noSeller onOpenRoom={(roomId, rateId) => setRoom({ roomId, rateId })} />}
               </div>
             </div>
           )}
 
-          {filters && <FilterBar f={filters} set={setFilters} range={priceRange} count={focus ? shown.length : nearList.length} show={show} setShow={setShow} cityHotels={cityHotels} />}
+          {filters && <FilterBar f={filters} set={setFilters} range={priceRange} count={focus ? shown.length : nearList.length} show={show} setShow={setShow} cityHotels={cityHotels} cityName={city} />}
         </div>
       </div>
       <style>{`
@@ -360,23 +363,40 @@ export default function MapOverlay({ city, centre, hotels, cityHotels = hotels, 
 
 // ─── Overview panel: the hotels on the map ───
 
-function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set }) {
+const PAGE = 4; // hotels per page in the map list; See More loads the next ones
+
+function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set, q, setQ }) {
   const name = (p) => placeName(p);
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [q, city, hotels.length]);
+  const shownHotels = hotels.slice(0, limit);
   return (
     <>
       <div className="px-3 py-2.5 border-b border-divider shrink-0">
         <div className="text-[14px] font-bold">Hotels on the map</div>
         <div className="text-[12px] text-sub">Pick one to open its details beside the list and see what's around it</div>
-        {f && set && (
-          <div className="mt-2.5">
-            <div className="text-[11px] font-bold uppercase tracking-wide text-sub mb-1">Near a place</div>
-            <PlacePicker city={city} f={f} set={set} count={hotels.length} accent={NAVY} />
-          </div>
-        )}
+        {/* Search the hotels in this city by name */}
+        <div className="mt-2.5 relative">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#E31B53" }} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search hotels..." aria-label="Search hotels"
+            className="w-full h-10 rounded-lg border border-divider pl-9 pr-8 text-[13px] outline-none focus:border-[#98A2B3]" />
+          {q && <button onClick={() => setQ("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[#D0D5DD] text-white flex items-center justify-center"><X size={11} strokeWidth={3} /></button>}
+        </div>
+        <div className="mt-2 flex items-center gap-2 flex-wrap">
+          <span className="text-[12.5px] text-sub">{hotels.length} hotel{hotels.length === 1 ? "" : "s"}</span>
+          {q && (
+            <span className="inline-flex items-center gap-1 text-[12px] font-medium border border-divider bg-[#F9FAFB] rounded px-2 py-0.5">
+              Search: {q} <button onClick={() => setQ("")} aria-label="Remove search"><X size={12} /></button>
+            </span>
+          )}
+          {(q || f?.near) && (
+            <button onClick={() => { setQ(""); if (f?.near) set(clearNear(f)); }} className="ml-auto h-7 px-3 rounded-full border text-[12px] font-bold" style={{ borderColor: "#E31B53", color: "#E31B53" }}>Clear All</button>
+          )}
+        </div>
       </div>
       <div className="flex-1 overflow-y-auto">
-        {hotels.length === 0 && <div className="p-4 text-[13px] text-sub">{anchor ? <>No hotels this close to {name(anchor)}. Try a bigger distance.</> : "No hotels match these filters."}</div>}
-        {hotels.map((h) => {
+        {hotels.length === 0 && <div className="p-4 text-[13px] text-sub">{q ? <>No hotel called "{q}" here.</> : anchor ? <>No hotels this close to {name(anchor)}. Try a bigger distance.</> : "No hotels match these filters."}</div>}
+        {shownHotels.map((h) => {
           const r = lowest(h);
           const sel = h.id === ctx.currentId;
           const near = nearest(h.city, "meeting", h.coords, 1)[0];
@@ -402,20 +422,27 @@ function HotelList({ hotels, ctx, onPick, activeId, city, anchor, f, set }) {
             </button>
           );
         })}
+        {hotels.length > limit && (
+          <div className="p-2.5">
+            <button onClick={() => setLimit((n) => n + PAGE)} className="w-full h-9 rounded-full border border-divider text-[13px] font-bold text-sub hover:bg-[#F9FAFB]">See More</button>
+          </div>
+        )}
       </div>
     </>
   );
 }
 
 // ─── Filters along the bottom of the map: same state as the list's left column ───
-function FilterBar({ f, set, range, count, show, setShow, cityHotels = [] }) {
+function FilterBar({ f, set, range, count, show, setShow, cityHotels = [], cityName }) {
   const max = f.max || range[1];
   const min = Math.max(range[0], Math.min(f.min || range[0], max));
-  const active = f.type.length + f.refund.length + (f.roomType?.length || 0) + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
+  const active = f.type.length + f.refund.length + f.stars.length + (f.min ? 1 : 0) + (f.max ? 1 : 0) + (f.near ? 1 : 0);
   return (
     <div className="absolute left-0 right-0 bottom-0 z-[500] flex items-center gap-2 flex-wrap bg-white border-t border-divider px-3 py-2 shadow-[0_-2px_8px_rgba(15,23,42,.08)]" style={{ fontFamily: "Figtree, Inter, system-ui, sans-serif" }}>
       <Dropdown label="Hotel Type" options={TYPE_OPTS} value={f.type} onToggle={(x) => set({ ...f, type: toggle(f.type, x) })} />
-      <Dropdown label="Room Type" options={ROOM_TYPE_OPTS.filter((o) => cityHotels.some((h) => hotelHasRoom(h, [o.id]))).map((o) => o.id)} render={roomTypeLabel} value={f.roomType || []} onToggle={(x) => set({ ...f, roomType: toggle(f.roomType || [], x) })} />
+      <Dropdown label="Near a place" badge={findPlace(cityName, f.near) ? placeName(findPlace(cityName, f.near)) : ""} value={[]} wide>
+        <div className="p-1.5 w-[300px]"><PlacePicker city={cityName} f={f} set={set} count={count} accent={NAVY} up /></div>
+      </Dropdown>
       <Dropdown label="Cancellation" options={["Refundable", "Non Refundable"]} value={f.refund} onToggle={(x) => set({ ...f, refund: toggle(f.refund, x) })} />
       <Dropdown label="Star Rating" options={[5, 4, 3]} render={(n) => <span>{n} Star <span className="text-[#FDB022]">{"★".repeat(n)}</span></span>} value={f.stars} onToggle={(x) => set({ ...f, stars: toggle(f.stars, x) })} />
       <div className="flex items-center gap-2 pl-2 border-l border-divider">

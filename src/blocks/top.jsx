@@ -115,7 +115,7 @@ function TabsMedia({ photos, cats }) {
 
 // ─── Title ───
 
-export function Title({ h, v, actions }) {
+export function Title({ h, v, actions, hideSeller = false }) {
   const { picks } = useDesign();
   const tags = <Tags h={h} v={picks.tags === "text" ? "text" : "pills"} className={v === "center" ? "justify-center mt-2" : "mt-2"} />;
   const type = h.type === "Resort" ? "resort" : "hotel";
@@ -135,7 +135,7 @@ export function Title({ h, v, actions }) {
         <div className="mt-2 flex justify-center items-center gap-2"><Stars n={h.stars} size={14} /> {h.ib?.contracted && <ContractedBadge />}</div>
         {tags}
         <DataSource s="both" />
-        <SellerNote items={seller} />
+        {!hideSeller && <SellerNote items={seller} />}
       </div>
     );
   if (v === "eyebrow")
@@ -151,7 +151,7 @@ export function Title({ h, v, actions }) {
           {h.ib?.contracted && <ContractedBadge />}
         </div>
         {tags}
-        <SellerNote items={seller} />
+        {!hideSeller && <SellerNote items={seller} />}
       </div>
     );
   return (
@@ -166,7 +166,7 @@ export function Title({ h, v, actions }) {
         <Stars n={h.stars} /> {h.stars} star {type} · {h.neighbourhood}
       </div>
       {tags}
-      <SellerNote items={seller} />
+      {!hideSeller && <SellerNote items={seller} />}
     </div>
   );
 }

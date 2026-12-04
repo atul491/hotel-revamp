@@ -15,7 +15,7 @@ function Sec({ id, children }) {
 // Show rooms), so the page itself does not repeat them.
 // One hotel page, assembled from whatever is picked on /options.
 // Seller and couple get the same blocks; `mode` only adds seller notes.
-export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom }) {
+export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom, noSeller = false }) {
   const { picks } = useDesign();
   const local = useRef(null);
   const root = scrollRef || local;
@@ -74,7 +74,7 @@ export default function HotelPage({ h, ctx, scrollRef, jumpTo, onOpenRoom }) {
       </div>
       <div className="px-[var(--pad)] pb-2">
         <div className="pt-4 space-y-3.5">
-          <Slot k="title" s={S}><Title h={h} v={picks.title} actions={links} /></Slot>
+          <Slot k="title" s={S}><Title h={h} v={picks.title} actions={links} hideSeller={noSeller} /></Slot>
           <Slot k="scores" s={S}><Scores h={h} v={picks.scores} /></Slot>
           <Slot k="seller" s={S}><SellerPanel h={h} ctx={ctx} /></Slot>
         </div>

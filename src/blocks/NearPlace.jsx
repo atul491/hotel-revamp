@@ -26,7 +26,7 @@ export function KindDot({ kind, size = 18 }) {
 
 export const clearNear = (f) => ({ ...f, near: null, nearR: 0, sort: f.sort === "near" ? "best" : f.sort });
 
-export function PlacePicker({ city, f, set, count, accent = "var(--accent)" }) {
+export function PlacePicker({ city, f, set, count, accent = "var(--accent)", up = false }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const ref = useRef(null);
@@ -49,7 +49,7 @@ export function PlacePicker({ city, f, set, count, accent = "var(--accent)" }) {
           : <ChevronDown size={15} className="text-sub shrink-0" />}
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-divider rounded-lg shadow-xl overflow-hidden min-w-[240px]">
+        <div className={`absolute left-0 right-0 ${up ? "bottom-full mb-1" : "top-full mt-1"} z-30 bg-white border border-divider rounded-lg shadow-xl overflow-hidden min-w-[240px]`}>
           <div className="flex items-center gap-2 px-2.5 py-2 border-b border-divider">
             <Search size={14} className="text-sub" />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search places in ${city}`} className="flex-1 text-[13px] outline-none" />
